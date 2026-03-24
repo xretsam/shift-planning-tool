@@ -1,0 +1,20 @@
+package com.example.shiftplanningtool.exception;
+
+public enum ErrorCode {
+
+    INTERNAL_ERROR,
+
+    ENTITY_NOT_FOUND,
+    DUPLICATE_ENTITY,
+
+    VALIDATION_ERROR,
+    INVALID_ROLE_CONFIGURATION,
+    INVALID_ROLE_LEVEL,
+
+    ACCESS_DENIED,
+    PERMISSION_DENIED,
+
+    ROLE_ASSIGNMENT_DENIED,
+    ROLE_EDIT_DENIED,
+    ROLE_DELETE_DENIED
+}
