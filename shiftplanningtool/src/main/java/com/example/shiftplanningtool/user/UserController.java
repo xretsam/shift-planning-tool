@@ -1,4 +1,116 @@
 package com.example.shiftplanningtool.user;
 
+import com.example.shiftplanningtool.common.dto.PageResponse;
+import com.example.shiftplanningtool.exception.validation.ValidationException;
+import com.example.shiftplanningtool.security.auth.AuthorizationService;
+import com.example.shiftplanningtool.user.dto.*;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/users")
+@RequiredArgsConstructor
 public class UserController {
+
+    private final UserService userService;
+    private final AuthorizationService authorizationService;
+
+    @GetMapping
+    public PageResponse<UserResponse> getUsers(
+            @RequestParam(required = false) String fullName,
+            @RequestParam(required = false) Long departmentId,
+            @RequestParam(required = false) String email,
+            @RequestParam(required = false) Integer personnelId,
+            @RequestParam(required = false) Boolean active,
+            @RequestParam(required = false) String preferredLanguage,
+            @RequestParam(required = false) String roleName,
+            @PageableDefault(size = 20, sort = "fullName") Pageable pageable
+    ) {
+        UserFilterRequest filter = new UserFilterRequest();
+        filter.setFullName(fullName);
+        filter.setDepartmentId(departmentId);
+        filter.setEmail(email);
+        filter.setPersonnelId(personnelId);
+        filter.setActive(active);
+        filter.setPreferredLanguage(preferredLanguage);
+        filter.setRoleName(roleName);
+
+        return userService.getUsers(filter, pageable);
+    }
+
+    @GetMapping("/{id}")
+    public UserResponse getUserById(@PathVariable Long id) {
+        return userService.getUserById(id);
+    }
+
+    @GetMapping("/me")
+    public UserResponse getCurrentUser() {
+        User currentUser = authorizationService.getCurrentUser();
+        return userService.getUserById(currentUser.getId());
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public UserResponse createUser(@Valid @RequestBody CreateUserRequest request) {
+        return userService.createUser(request);
+    }
+
+    @PutMapping("/{id}")
+    public UserResponse replaceUser(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateUserRequest request
+    ) {
+        validatePutRequest(request);
+        return userService.updateUser(id, request);
+    }
+
+    @PatchMapping("/{id}")
+    public UserResponse patchUser(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateUserRequest request
+    ) {
+        return userService.updateUser(id, request);
+    }
+
+    @PatchMapping("/{id}/activate")
+    public UserResponse activateUser(@PathVariable Long id) {
+        return userService.activateUser(id);
+    }
+
+    @PatchMapping("/{id}/deactivate")
+    public UserResponse deactivateUser(@PathVariable Long id) {
+        return userService.deactivateUser(id);
+    }
+
+    @PatchMapping("/{id}/language")
+    public UserResponse changePreferredLanguage(
+            @PathVariable Long id,
+            @Valid @RequestBody ChangePreferredLanguageRequest request
+    ) {
+        return userService.changePreferredLanguage(id, request.getPreferredLanguage());
+    }
+
+    private void validatePutRequest(UpdateUserRequest request) {
+        if (request.getFullName() == null || request.getFullName().isBlank()) {
+            throw new ValidationException("fullName is required for PUT");
+        }
+        if (request.getDepartmentId() == null) {
+            throw new ValidationException("departmentId is required for PUT");
+        }
+        if (request.getEmail() == null || request.getEmail().isBlank()) {
+            throw new ValidationException("email is required for PUT");
+        }
+        if (request.getPersonnelId() == null) {
+            throw new ValidationException("personnelId is required for PUT");
+        }
+        if (request.getJobTitle() == null || request.getJobTitle().isBlank()) {
+            throw new ValidationException("jobTitle is required for PUT");
+        }
+    }
 }
