@@ -20,10 +20,12 @@ public class CreateContractRequest {
     @NotNull
     private ContractType contractType;
 
+    @NotNull
     @Min(1)
     @Max(7)
     private Integer weeklyDays;
 
+    @NotNull
     @Min(1)
     @Max(168)
     private Integer weeklyHours;

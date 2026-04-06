@@ -24,7 +24,6 @@ public class UpdateContractRequest {
     private Integer weeklyHours;
 
     private LocalDate validFrom;
-
     private LocalDate validTo;
 
     private ContractStatus status;

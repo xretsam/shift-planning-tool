@@ -26,7 +26,6 @@ public class ContractService {
     private final UserRepository userRepository;
     private final ContractMapper contractMapper;
 
-    @Transactional
     public ContractResponse createContract(CreateContractRequest request) {
         validateDateRange(request.getValidFrom(), request.getValidTo());
 
@@ -49,54 +48,60 @@ public class ContractService {
         );
         contract.setStatus(status);
 
-        Contract savedContract = contractRepository.save(contract);
-        return contractMapper.toResponse(savedContract);
+        Contract saved = contractRepository.save(contract);
+        return contractMapper.toResponse(saved);
     }
 
-    @Transactional
     public ContractResponse updateContract(Long contractId, UpdateContractRequest request) {
-        Contract existingContract = contractRepository.findById(contractId)
+        Contract existing = contractRepository.findById(contractId)
                 .orElseThrow(() -> new EntityNotFoundException("Contract", "id", contractId));
 
         ContractType contractType = request.getContractType() != null
                 ? request.getContractType()
-                : existingContract.getContractType();
+                : existing.getContractType();
 
         Integer weeklyDays = request.getWeeklyDays() != null
                 ? request.getWeeklyDays()
-                : existingContract.getWeeklyDays();
+                : existing.getWeeklyDays();
 
         Integer weeklyHours = request.getWeeklyHours() != null
                 ? request.getWeeklyHours()
-                : existingContract.getWeeklyHours();
+                : existing.getWeeklyHours();
 
         LocalDate validFrom = request.getValidFrom() != null
                 ? request.getValidFrom()
-                : existingContract.getValidFrom();
+                : existing.getValidFrom();
 
         LocalDate validTo = request.getValidTo() != null
                 ? request.getValidTo()
-                : existingContract.getValidTo();
+                : existing.getValidTo();
 
         ContractStatus status = request.getStatus() != null
                 ? request.getStatus()
-                : existingContract.getStatus();
+                : existing.getStatus();
 
         validateDateRange(validFrom, validTo);
 
         if (status == ContractStatus.ACTIVE) {
             ensureNoActiveOverlapExcludingContract(
-                    existingContract.getUser().getId(),
+                    existing.getUser().getId(),
                     validFrom,
                     validTo,
-                    existingContract.getId()
+                    existing.getId()
             );
         }
 
-        applyUpdate(existingContract, contractType, weeklyDays, weeklyHours, validFrom, validTo, status);
+        existing.update(
+                contractType,
+                weeklyDays,
+                weeklyHours,
+                validFrom,
+                validTo,
+                status
+        );
 
-        Contract updatedContract = contractRepository.save(existingContract);
-        return contractMapper.toResponse(updatedContract);
+        Contract updated = contractRepository.save(existing);
+        return contractMapper.toResponse(updated);
     }
 
     @Transactional
@@ -133,13 +138,13 @@ public class ContractService {
                         targetDate,
                         targetDate
                 )
-                .orElseThrow(() -> new EntityNotFoundException("Contract", "id", userId));
-//                .orElseThrow(() -> new EntityNotFoundException("Active contract not found for userId=" + userId + " at date=" + targetDate));
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Contract", "activeForUserIdAtDate", "userId=" + userId + ", date=" + targetDate
+                ));
 
         return contractMapper.toResponse(contract);
     }
 
-    @Transactional
     public void deleteContract(Long contractId) {
         Contract contract = contractRepository.findById(contractId)
                 .orElseThrow(() -> new EntityNotFoundException("Contract", "id", contractId));
@@ -166,20 +171,20 @@ public class ContractService {
     }
 
     private void ensureNoActiveOverlap(Long userId, LocalDate from, LocalDate to) {
-        List<Contract> overlappingContracts = contractRepository.findOverlappingContracts(
+        List<Contract> overlaps = contractRepository.findOverlappingContracts(
                 userId,
                 ContractStatus.ACTIVE,
                 from,
                 to
         );
 
-        if (!overlappingContracts.isEmpty()) {
+        if (!overlaps.isEmpty()) {
             throw new ValidationException("User already has an overlapping active contract");
         }
     }
 
     private void ensureNoActiveOverlapExcludingContract(Long userId, LocalDate from, LocalDate to, Long excludedId) {
-        List<Contract> overlappingContracts = contractRepository.findOverlappingContractsExcludingId(
+        List<Contract> overlaps = contractRepository.findOverlappingContractsExcludingId(
                 userId,
                 ContractStatus.ACTIVE,
                 from,
@@ -187,29 +192,8 @@ public class ContractService {
                 excludedId
         );
 
-        if (!overlappingContracts.isEmpty()) {
+        if (!overlaps.isEmpty()) {
             throw new ValidationException("User already has an overlapping active contract");
         }
-    }
-
-    private void applyUpdate(
-            Contract contract,
-            ContractType contractType,
-            Integer weeklyDays,
-            Integer weeklyHours,
-            LocalDate validFrom,
-            LocalDate validTo,
-            ContractStatus status
-    ) {
-        setField(contract::setContractType, contractType);
-        setField(contract::setWeeklyDays, weeklyDays);
-        setField(contract::setWeeklyHours, weeklyHours);
-        setField(contract::setValidFrom, validFrom);
-        setField(contract::setValidTo, validTo);
-        setField(contract::setStatus, status);
-    }
-
-    private <T> void setField(java.util.function.Consumer<T> setter, T value) {
-        setter.accept(value);
     }
 }

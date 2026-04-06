@@ -114,6 +114,22 @@ public class Contract {
         return !validTo.isBefore(from) && !validFrom.isAfter(to);
     }
 
+    public void update(
+            ContractType contractType,
+            int weeklyDays,
+            int weeklyHours,
+            LocalDate validFrom,
+            LocalDate validTo,
+            ContractStatus status
+    ) {
+        this.contractType = contractType;
+        this.weeklyDays = weeklyDays;
+        this.weeklyHours = weeklyHours;
+        this.validFrom = validFrom;
+        this.validTo = validTo;
+        this.status = status;
+    }
+
     @Override
     public String toString() {
         return "Contract{" +
