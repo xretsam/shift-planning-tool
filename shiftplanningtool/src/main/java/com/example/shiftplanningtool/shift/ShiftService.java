@@ -5,6 +5,7 @@ import com.example.shiftplanningtool.department.Department;
 import com.example.shiftplanningtool.department.DepartmentRepository;
 import com.example.shiftplanningtool.exception.ApplicationException;
 import com.example.shiftplanningtool.exception.ErrorCode;
+import com.example.shiftplanningtool.shift.assignment.ShiftAssignmentService;
 import com.example.shiftplanningtool.shift.dto.CreateShiftRequest;
 import com.example.shiftplanningtool.shift.dto.ShiftFilterRequest;
 import com.example.shiftplanningtool.shift.dto.ShiftResponse;
@@ -25,6 +26,8 @@ public class ShiftService {
     private final DepartmentRepository departmentRepository;
     private final ShiftTypeRepository shiftTypeRepository;
     private final ShiftMapper shiftMapper;
+    private final ShiftPolicyService shiftPolicyService;
+    private final ShiftAssignmentService shiftAssignmentService;
 
     public ShiftResponse createShift(CreateShiftRequest request) {
         Department department = departmentRepository.findById(request.getDepartmentId())
@@ -71,6 +74,8 @@ public class ShiftService {
                         "Shift", "id", shiftId
                 ));
 
+        shiftPolicyService.validateCanUpdate(existing, request);
+
         ShiftType targetShiftType = existing.getShiftType();
         if (request.getShiftTypeId() != null) {
             targetShiftType = shiftTypeRepository.findById(request.getShiftTypeId())
@@ -108,25 +113,49 @@ public class ShiftService {
         }
 
         if (request.getShiftTypeId() != null) {
-            setShiftType(existing, targetShiftType);
-            existing.refreshSnapshotFromShiftType();
+            existing.changeShiftType(targetShiftType);
         }
 
         if (request.getDate() != null) {
-            existing.setDate(targetDate);
+            existing.changeDate(targetDate);
         }
+
         if (request.getRequiredWorkers() != null) {
-            existing.setRequiredWorkers(targetRequiredWorkers);
+            existing.changeRequiredWorkers(targetRequiredWorkers);
         }
-        if (request.getStatus() != null) {
-            existing.setStatus(request.getStatus());
-        }
+
         if (request.getNote() != null) {
-            existing.setNote(normalizeNullableText(request.getNote()));
+            existing.changeNote(normalizeNullableText(request.getNote()));
         }
 
         Shift updated = shiftRepository.save(existing);
         return shiftMapper.toResponse(updated);
+    }
+
+    public ShiftResponse publishShift(Long shiftId) {
+        Shift shift = shiftRepository.findById(shiftId)
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "Shift", "id", shiftId
+                ));
+
+        shiftPolicyService.validateCanPublish(shift);
+        shift.publish();
+
+        return shiftMapper.toResponse(shiftRepository.save(shift));
+    }
+
+    public ShiftResponse cancelShift(Long shiftId) {
+        Shift shift = shiftRepository.findById(shiftId)
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "Shift", "id", shiftId
+                ));
+
+        shiftPolicyService.validateCanCancel(shift);
+
+        shiftAssignmentService.cancelAllActiveAssignmentsForShift(shiftId);
+        shift.cancel();
+
+        return shiftMapper.toResponse(shiftRepository.save(shift));
     }
 
     @Transactional
@@ -160,6 +189,7 @@ public class ShiftService {
                         "Shift", "id", shiftId
                 ));
 
+        shiftPolicyService.validateCanDelete(shift);
         shiftRepository.delete(shift);
     }
 
@@ -205,15 +235,5 @@ public class ShiftService {
         }
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
-    }
-
-    private void setShiftType(Shift shift, ShiftType shiftType) {
-        try {
-            var field = Shift.class.getDeclaredField("shiftType");
-            field.setAccessible(true);
-            field.set(shift, shiftType);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Unable to update shift type", e);
-        }
     }
 }

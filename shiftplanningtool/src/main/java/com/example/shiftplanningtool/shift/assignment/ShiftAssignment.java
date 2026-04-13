@@ -66,4 +66,16 @@ public class ShiftAssignment {
             this.status = ShiftAssignmentStatus.ASSIGNED;
         }
     }
+
+    public void decline() {
+        this.status = ShiftAssignmentStatus.DECLINED;
+    }
+
+    public void cancel() {
+        this.status = ShiftAssignmentStatus.CANCELLED;
+    }
+
+    public boolean isActive() {
+        return this.status == ShiftAssignmentStatus.ASSIGNED;
+    }
 }

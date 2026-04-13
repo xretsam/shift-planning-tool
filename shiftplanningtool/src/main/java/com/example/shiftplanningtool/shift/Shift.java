@@ -6,7 +6,6 @@ import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -51,20 +50,16 @@ public class Shift {
     @Column(nullable = false)
     private Integer durationMinutes;
 
-    @Setter
     @Column(nullable = false)
     private LocalDate date;
 
-    @Setter
     @Column(nullable = false)
     private Integer requiredWorkers;
 
-    @Setter
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private ShiftStatus status;
 
-    @Setter
     @Column(length = 500)
     private String note;
 
@@ -80,12 +75,7 @@ public class Shift {
     ) {
         this.department = department;
         this.shiftType = shiftType;
-
-        this.shiftTypeName = shiftType.getName();
-        this.shiftTypeDescription = shiftType.getDescription();
-        this.colorCode = shiftType.getColorCode();
-        this.startTime = shiftType.getStartTime();
-        this.durationMinutes = shiftType.getDurationMinutes();
+        applyShiftTypeSnapshot(shiftType);
 
         this.date = date;
         this.requiredWorkers = requiredWorkers;
@@ -109,7 +99,52 @@ public class Shift {
         return getStartDateTime().plusMinutes(durationMinutes);
     }
 
-    public void refreshSnapshotFromShiftType() {
+    public boolean hasStarted(LocalDateTime now) {
+        return !getStartDateTime().isAfter(now);
+    }
+
+    public boolean isCancelled() {
+        return this.status == ShiftStatus.CANCELLED;
+    }
+
+    public boolean isDraft() {
+        return this.status == ShiftStatus.DRAFT;
+    }
+
+    public void changeDate(LocalDate date) {
+        this.date = date;
+    }
+
+    public void changeRequiredWorkers(Integer requiredWorkers) {
+        this.requiredWorkers = requiredWorkers;
+    }
+
+    public void changeNote(String note) {
+        this.note = note;
+    }
+
+    public void changeShiftType(ShiftType shiftType) {
+        this.shiftType = shiftType;
+        applyShiftTypeSnapshot(shiftType);
+    }
+
+    public void publish() {
+        this.status = ShiftStatus.OPEN;
+    }
+
+    public void cancel() {
+        this.status = ShiftStatus.CANCELLED;
+    }
+
+    public void markFilled() {
+        this.status = ShiftStatus.FILLED;
+    }
+
+    public void reopen() {
+        this.status = ShiftStatus.OPEN;
+    }
+
+    private void applyShiftTypeSnapshot(ShiftType shiftType) {
         this.shiftTypeName = shiftType.getName();
         this.shiftTypeDescription = shiftType.getDescription();
         this.colorCode = shiftType.getColorCode();

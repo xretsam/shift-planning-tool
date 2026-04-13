@@ -49,9 +49,7 @@ public class ShiftController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ShiftResponse createShift(
-            @Valid @RequestBody CreateShiftRequest request
-    ) {
+    public ShiftResponse createShift(@Valid @RequestBody CreateShiftRequest request) {
         return shiftService.createShift(request);
     }
 
@@ -70,6 +68,16 @@ public class ShiftController {
             @Valid @RequestBody UpdateShiftRequest request
     ) {
         return shiftService.updateShift(id, request);
+    }
+
+    @PostMapping("/{id}/publish")
+    public ShiftResponse publishShift(@PathVariable Long id) {
+        return shiftService.publishShift(id);
+    }
+
+    @PostMapping("/{id}/cancel")
+    public ShiftResponse cancelShift(@PathVariable Long id) {
+        return shiftService.cancelShift(id);
     }
 
     @DeleteMapping("/{id}")
@@ -95,12 +103,6 @@ public class ShiftController {
             throw ApplicationException.of(
                     ErrorCode.VALIDATION_ERROR,
                     "requiredWorkers is required for PUT"
-            );
-        }
-        if (request.getStatus() == null) {
-            throw ApplicationException.of(
-                    ErrorCode.VALIDATION_ERROR,
-                    "status is required for PUT"
             );
         }
     }
