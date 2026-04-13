@@ -1,8 +1,8 @@
 package com.example.shiftplanningtool.shift.assignment;
 
 import com.example.shiftplanningtool.common.dto.PageResponse;
-import com.example.shiftplanningtool.exception.domain.EntityNotFoundException;
-import com.example.shiftplanningtool.exception.validation.ValidationException;
+import com.example.shiftplanningtool.exception.ApplicationException;
+import com.example.shiftplanningtool.exception.ErrorCode;
 import com.example.shiftplanningtool.security.auth.AuthorizationService;
 import com.example.shiftplanningtool.shift.Shift;
 import com.example.shiftplanningtool.shift.ShiftRepository;
@@ -37,10 +37,10 @@ public class ShiftAssignmentService {
 
     public ShiftAssignmentResponse createAssignment(CreateShiftAssignmentRequest request) {
         Shift shift = shiftRepository.findById(request.getShiftId())
-                .orElseThrow(() -> new EntityNotFoundException("Shift", "id", request.getShiftId()));
+                .orElseThrow(() -> ApplicationException.entityNotFound("Shift", "id", request.getShiftId()));
 
         User assignedUser = userRepository.findById(request.getAssignedUserId())
-                .orElseThrow(() -> new EntityNotFoundException("User", "id", request.getAssignedUserId()));
+                .orElseThrow(() -> ApplicationException.entityNotFound("User", "id", request.getAssignedUserId()));
 
         User assignedBy = authorizationService.getCurrentUser();
 
@@ -50,7 +50,7 @@ public class ShiftAssignmentService {
         validateUserHasActiveContractOnDate(assignedUser.getId(), shift.getDate());
 
         if (shiftAssignmentRepository.existsByShiftIdAndAssignedUserId(shift.getId(), assignedUser.getId())) {
-            throw new ValidationException("User is already assigned to this shift");
+            throw ApplicationException.of(ErrorCode.VALIDATION_ERROR, "User is already assigned to shift");
         }
 
         validateShiftCapacity(shift);
@@ -69,7 +69,7 @@ public class ShiftAssignmentService {
 
     public ShiftAssignmentResponse updateAssignment(Long assignmentId, UpdateShiftAssignmentRequest request) {
         ShiftAssignment assignment = shiftAssignmentRepository.findById(assignmentId)
-                .orElseThrow(() -> new EntityNotFoundException("ShiftAssignment", "id", assignmentId));
+                .orElseThrow(() -> ApplicationException.entityNotFound("ShiftAssignment", "id", assignmentId));
 
         if (request.getStatus() != null) {
             assignment.setStatus(request.getStatus());
@@ -84,7 +84,7 @@ public class ShiftAssignmentService {
     @Transactional
     public ShiftAssignmentResponse getAssignmentById(Long assignmentId) {
         ShiftAssignment assignment = shiftAssignmentRepository.findById(assignmentId)
-                .orElseThrow(() -> new EntityNotFoundException("ShiftAssignment", "id", assignmentId));
+                .orElseThrow(() -> ApplicationException.entityNotFound("ShiftAssignment", "id", assignmentId));
         return shiftAssignmentMapper.toResponse(assignment);
     }
 
@@ -106,7 +106,7 @@ public class ShiftAssignmentService {
 
     public void deleteAssignment(Long assignmentId) {
         ShiftAssignment assignment = shiftAssignmentRepository.findById(assignmentId)
-                .orElseThrow(() -> new EntityNotFoundException("ShiftAssignment", "id", assignmentId));
+                .orElseThrow(() -> ApplicationException.entityNotFound("ShiftAssignment", "id", assignmentId));
 
         Shift shift = assignment.getShift();
 
@@ -116,26 +116,26 @@ public class ShiftAssignmentService {
 
     private void validatePageable(Pageable pageable) {
         if (pageable.getPageSize() > 100) {
-            throw new ValidationException("Page size must not exceed 100");
+            throw ApplicationException.of(ErrorCode.VALIDATION_ERROR, "Page size exceeded");
         }
     }
 
     private void validateShiftAssignable(Shift shift) {
         if (shift.getStatus() == ShiftStatus.CANCELLED) {
-            throw new ValidationException("Cannot assign users to a cancelled shift");
+            throw ApplicationException.of(ErrorCode.VALIDATION_ERROR, "Cannot assign users to a cancelled shift");
         }
     }
 
     private void validateUserDepartmentMatchesShift(User user, Shift shift) {
         if (user.getDepartment() == null || shift.getDepartment() == null
                 || !user.getDepartment().getId().equals(shift.getDepartment().getId())) {
-            throw new ValidationException("User belongs to a different department");
+            throw ApplicationException.of(ErrorCode.VALIDATION_ERROR, "User belongs to a different department");
         }
     }
 
     private void validateUserIsActive(User user) {
         if (!Boolean.TRUE.equals(user.getActive())) {
-            throw new ValidationException("Cannot assign inactive user");
+            throw ApplicationException.of(ErrorCode.USER_INACTIVE, "User is not active");
         }
     }
 
@@ -150,7 +150,7 @@ public class ShiftAssignmentService {
                 .isPresent();
 
         if (!hasActiveContract) {
-            throw new ValidationException("User does not have an active contract on the shift date");
+            throw ApplicationException.of(ErrorCode.CONTRACT_NOT_ACTIVE, "User does not have an active contract on the shift date");
         }
     }
 
@@ -163,7 +163,7 @@ public class ShiftAssignmentService {
         );
 
         if (activeAssignments >= shift.getRequiredWorkers()) {
-            throw new ValidationException("Shift already has enough assigned workers");
+            throw ApplicationException.of(ErrorCode.SHIFT_CAPACITY_EXCEEDED, "Shift already has enough assigned workers");
         }
     }
 

@@ -1,7 +1,8 @@
 package com.example.shiftplanningtool.user.contract;
 
 import com.example.shiftplanningtool.common.dto.PageResponse;
-import com.example.shiftplanningtool.exception.validation.ValidationException;
+import com.example.shiftplanningtool.exception.ApplicationException;
+import com.example.shiftplanningtool.exception.ErrorCode;
 import com.example.shiftplanningtool.user.contract.dto.ContractFilterRequest;
 import com.example.shiftplanningtool.user.contract.dto.ContractResponse;
 import com.example.shiftplanningtool.user.contract.dto.CreateContractRequest;
@@ -83,22 +84,40 @@ public class ContractController {
 
     private void validatePutRequest(UpdateContractRequest request) {
         if (request.getContractType() == null) {
-            throw new ValidationException("contractType is required for PUT");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "contractType is required for PUT"
+            );
         }
         if (request.getWeeklyDays() == null) {
-            throw new ValidationException("weeklyDays is required for PUT");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "weeklyDays is required for PUT"
+            );
         }
         if (request.getWeeklyHours() == null) {
-            throw new ValidationException("weeklyHours is required for PUT");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "weeklyHours is required for PUT"
+            );
         }
         if (request.getValidFrom() == null) {
-            throw new ValidationException("validFrom is required for PUT");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "validFrom is required for PUT"
+            );
         }
         if (request.getValidTo() == null) {
-            throw new ValidationException("validTo is required for PUT");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "validTo is required for PUT"
+            );
         }
         if (request.getStatus() == null) {
-            throw new ValidationException("status is required for PUT");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "status is required for PUT"
+            );
         }
     }
 }

@@ -1,9 +1,9 @@
 package com.example.shiftplanningtool.exception;
 
-import com.example.shiftplanningtool.exception.security.AccessDeniedAppException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
@@ -19,11 +19,11 @@ import java.util.Map;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(ApplicationException.class)
-    public org.springframework.http.ResponseEntity<ErrorResponse> handleApplicationException(
+    public ResponseEntity<ErrorResponse> handleApplicationException(
             ApplicationException ex,
             HttpServletRequest request
     ) {
-        HttpStatus status = resolveStatus(ex);
+        HttpStatus status = ex.getErrorCode().getHttpStatus();
 
         ErrorResponse response = ErrorResponse.builder()
                 .timestamp(LocalDateTime.now())
@@ -35,11 +35,11 @@ public class GlobalExceptionHandler {
                 .validationErrors(null)
                 .build();
 
-        return org.springframework.http.ResponseEntity.status(status).body(response);
+        return ResponseEntity.status(status).body(response);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public org.springframework.http.ResponseEntity<ErrorResponse> handleMethodArgumentNotValid(
+    public ResponseEntity<ErrorResponse> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex,
             HttpServletRequest request
     ) {
@@ -53,17 +53,17 @@ public class GlobalExceptionHandler {
                 .timestamp(LocalDateTime.now())
                 .status(HttpStatus.BAD_REQUEST.value())
                 .error(HttpStatus.BAD_REQUEST.getReasonPhrase())
-                .message("Validation failed")
+                .message(ErrorCode.VALIDATION_ERROR.getDefaultMessage())
                 .errorCode(ErrorCode.VALIDATION_ERROR)
                 .path(request.getRequestURI())
                 .validationErrors(validationErrors)
                 .build();
 
-        return org.springframework.http.ResponseEntity.badRequest().body(response);
+        return ResponseEntity.badRequest().body(response);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
-    public org.springframework.http.ResponseEntity<ErrorResponse> handleConstraintViolation(
+    public ResponseEntity<ErrorResponse> handleConstraintViolation(
             ConstraintViolationException ex,
             HttpServletRequest request
     ) {
@@ -77,17 +77,17 @@ public class GlobalExceptionHandler {
                 .timestamp(LocalDateTime.now())
                 .status(HttpStatus.BAD_REQUEST.value())
                 .error(HttpStatus.BAD_REQUEST.getReasonPhrase())
-                .message("Validation failed")
+                .message(ErrorCode.VALIDATION_ERROR.getDefaultMessage())
                 .errorCode(ErrorCode.VALIDATION_ERROR)
                 .path(request.getRequestURI())
                 .validationErrors(validationErrors)
                 .build();
 
-        return org.springframework.http.ResponseEntity.badRequest().body(response);
+        return ResponseEntity.badRequest().body(response);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public org.springframework.http.ResponseEntity<ErrorResponse> handleHttpMessageNotReadable(
+    public ResponseEntity<ErrorResponse> handleHttpMessageNotReadable(
             HttpMessageNotReadableException ex,
             HttpServletRequest request
     ) {
@@ -101,11 +101,11 @@ public class GlobalExceptionHandler {
                 .validationErrors(null)
                 .build();
 
-        return org.springframework.http.ResponseEntity.badRequest().body(response);
+        return ResponseEntity.badRequest().body(response);
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    public org.springframework.http.ResponseEntity<ErrorResponse> handleSpringAccessDenied(
+    public ResponseEntity<ErrorResponse> handleSpringAccessDenied(
             AccessDeniedException ex,
             HttpServletRequest request
     ) {
@@ -113,17 +113,19 @@ public class GlobalExceptionHandler {
                 .timestamp(LocalDateTime.now())
                 .status(HttpStatus.FORBIDDEN.value())
                 .error(HttpStatus.FORBIDDEN.getReasonPhrase())
-                .message(ex.getMessage())
+                .message(ex.getMessage() != null
+                        ? ex.getMessage()
+                        : ErrorCode.ACCESS_DENIED.getDefaultMessage())
                 .errorCode(ErrorCode.ACCESS_DENIED)
                 .path(request.getRequestURI())
                 .validationErrors(null)
                 .build();
 
-        return org.springframework.http.ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
     }
 
     @ExceptionHandler(Exception.class)
-    public org.springframework.http.ResponseEntity<ErrorResponse> handleUnexpectedException(
+    public ResponseEntity<ErrorResponse> handleUnexpectedException(
             Exception ex,
             HttpServletRequest request
     ) {
@@ -131,28 +133,12 @@ public class GlobalExceptionHandler {
                 .timestamp(LocalDateTime.now())
                 .status(HttpStatus.INTERNAL_SERVER_ERROR.value())
                 .error(HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase())
-                .message("Unexpected internal error")
+                .message(ErrorCode.INTERNAL_ERROR.getDefaultMessage())
                 .errorCode(ErrorCode.INTERNAL_ERROR)
                 .path(request.getRequestURI())
                 .validationErrors(null)
                 .build();
 
-        return org.springframework.http.ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
-    }
-
-    private HttpStatus resolveStatus(ApplicationException ex) {
-        if (ex instanceof com.example.shiftplanningtool.exception.domain.EntityNotFoundException) {
-            return HttpStatus.NOT_FOUND;
-        }
-        if (ex instanceof com.example.shiftplanningtool.exception.domain.DuplicateEntityException) {
-            return HttpStatus.CONFLICT;
-        }
-        if (ex instanceof AccessDeniedAppException) {
-            return HttpStatus.FORBIDDEN;
-        }
-        if (ex instanceof com.example.shiftplanningtool.exception.validation.ValidationException) {
-            return HttpStatus.BAD_REQUEST;
-        }
-        return HttpStatus.BAD_REQUEST;
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
     }
 }

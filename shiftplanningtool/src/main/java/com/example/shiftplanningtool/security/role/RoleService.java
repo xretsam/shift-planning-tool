@@ -1,6 +1,6 @@
 package com.example.shiftplanningtool.security.role;
 
-import com.example.shiftplanningtool.exception.domain.EntityNotFoundException;
+import com.example.shiftplanningtool.exception.ApplicationException;
 import com.example.shiftplanningtool.security.auth.EffectiveAuthorizationProfile;
 import com.example.shiftplanningtool.security.auth.EffectiveAuthorizationProfileResolver;
 import com.example.shiftplanningtool.security.role.dto.CreateRoleRequest;
@@ -55,7 +55,7 @@ public class RoleService {
         EffectiveAuthorizationProfile actorProfile = profileResolver.resolve(actor);
 
         Role existingRole = roleRepository.findById(roleId)
-                .orElseThrow(() -> new EntityNotFoundException("Role", "id", roleId));
+                .orElseThrow(() -> ApplicationException.entityNotFound("Role", "id", roleId));
 
         if (!existingRole.getName().equalsIgnoreCase(request.getName())
                 && roleRepository.existsByNameIgnoreCase(request.getName())) {
@@ -98,7 +98,7 @@ public class RoleService {
         EffectiveAuthorizationProfile actorProfile = profileResolver.resolve(actor);
 
         Role role = roleRepository.findById(roleId)
-                .orElseThrow(() -> new EntityNotFoundException("Role", "id", roleId));
+                .orElseThrow(() -> ApplicationException.entityNotFound("Role", "id", roleId));
 
         if (Boolean.TRUE.equals(role.getSystemManaged())) {
             throw new AccessDeniedException("System managed role cannot be deleted");
@@ -114,7 +114,7 @@ public class RoleService {
     @Transactional
     public RoleResponse getRoleById(Long roleId) {
         Role role = roleRepository.findById(roleId)
-                .orElseThrow(() -> new EntityNotFoundException("Role", "id", roleId));
+                .orElseThrow(() -> ApplicationException.entityNotFound("Role", "id", roleId));
         return toResponse(role);
     }
 

@@ -3,9 +3,8 @@ package com.example.shiftplanningtool.user;
 import com.example.shiftplanningtool.common.dto.PageResponse;
 import com.example.shiftplanningtool.department.Department;
 import com.example.shiftplanningtool.department.DepartmentRepository;
-import com.example.shiftplanningtool.exception.domain.DuplicateEntityException;
-import com.example.shiftplanningtool.exception.domain.EntityNotFoundException;
-import com.example.shiftplanningtool.exception.validation.ValidationException;
+import com.example.shiftplanningtool.exception.ApplicationException;
+import com.example.shiftplanningtool.exception.ErrorCode;
 import com.example.shiftplanningtool.user.dto.CreateUserRequest;
 import com.example.shiftplanningtool.user.dto.UpdateUserRequest;
 import com.example.shiftplanningtool.user.dto.UserFilterRequest;
@@ -17,7 +16,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-// TODO: apply access policy (data scope)
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -31,15 +29,17 @@ public class UserService {
         String normalizedEmail = normalizeEmail(request.getEmail());
 
         if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
-            throw new DuplicateEntityException("User", "email", normalizedEmail);
+            throw ApplicationException.duplicateEntity("User", "email", normalizedEmail);
         }
 
         if (userRepository.existsByPersonnelId(request.getPersonnelId())) {
-            throw new DuplicateEntityException("User", "personnelId", request.getPersonnelId());
+            throw ApplicationException.duplicateEntity("User", "personnelId", request.getPersonnelId());
         }
 
         Department department = departmentRepository.findById(request.getDepartmentId())
-                .orElseThrow(() -> new EntityNotFoundException("Department", "id", request.getDepartmentId()));
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "Department", "id", request.getDepartmentId()
+                ));
 
         User user = User.builder()
                 .fullName(request.getFullName())
@@ -59,14 +59,16 @@ public class UserService {
 
     public UserResponse updateUser(Long userId, UpdateUserRequest request) {
         User existingUser = userRepository.findById(userId)
-                .orElseThrow(() -> new EntityNotFoundException("User", "id", userId));
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "User", "id", userId
+                ));
 
         if (request.getEmail() != null) {
             String normalizedEmail = normalizeEmail(request.getEmail());
 
             if (!existingUser.getEmail().equalsIgnoreCase(normalizedEmail)
                     && userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
-                throw new DuplicateEntityException("User", "email", normalizedEmail);
+                throw ApplicationException.duplicateEntity("User", "email", normalizedEmail);
             }
 
             existingUser.setEmail(normalizedEmail);
@@ -75,7 +77,7 @@ public class UserService {
         if (request.getPersonnelId() != null) {
             if (!existingUser.getPersonnelId().equals(request.getPersonnelId())
                     && userRepository.existsByPersonnelId(request.getPersonnelId())) {
-                throw new DuplicateEntityException("User", "personnelId", request.getPersonnelId());
+                throw ApplicationException.duplicateEntity("User", "personnelId", request.getPersonnelId());
             }
 
             existingUser.setPersonnelId(request.getPersonnelId());
@@ -83,7 +85,9 @@ public class UserService {
 
         if (request.getDepartmentId() != null) {
             Department department = departmentRepository.findById(request.getDepartmentId())
-                    .orElseThrow(() -> new EntityNotFoundException("Department", "id", request.getDepartmentId()));
+                    .orElseThrow(() -> ApplicationException.entityNotFound(
+                            "Department", "id", request.getDepartmentId()
+                    ));
             existingUser.setDepartment(department);
         }
 
@@ -114,7 +118,9 @@ public class UserService {
     @Transactional
     public UserResponse getUserById(Long userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new EntityNotFoundException("User", "id", userId));
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "User", "id", userId
+                ));
         return userMapper.toResponse(user);
     }
 
@@ -144,13 +150,18 @@ public class UserService {
 
     private void validatePageable(Pageable pageable) {
         if (pageable.getPageSize() > 100) {
-            throw new ValidationException("Page size must not exceed 100");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "Page size must not exceed 100"
+            );
         }
     }
 
     public UserResponse activateUser(Long userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new EntityNotFoundException("User", "id", userId));
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "User", "id", userId
+                ));
 
         user.setActive(true);
         User updatedUser = userRepository.save(user);
@@ -159,7 +170,9 @@ public class UserService {
 
     public UserResponse deactivateUser(Long userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new EntityNotFoundException("User", "id", userId));
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "User", "id", userId
+                ));
 
         user.setActive(false);
         User updatedUser = userRepository.save(user);
@@ -168,7 +181,9 @@ public class UserService {
 
     public UserResponse changePreferredLanguage(Long userId, String preferredLanguage) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new EntityNotFoundException("User", "id", userId));
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "User", "id", userId
+                ));
 
         user.setPreferredLanguage(normalizePreferredLanguage(preferredLanguage));
         User updatedUser = userRepository.save(user);

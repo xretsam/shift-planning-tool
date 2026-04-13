@@ -5,7 +5,8 @@ import com.example.shiftplanningtool.department.dto.CreateDepartmentRequest;
 import com.example.shiftplanningtool.department.dto.DepartmentFilterRequest;
 import com.example.shiftplanningtool.department.dto.DepartmentResponse;
 import com.example.shiftplanningtool.department.dto.UpdateDepartmentRequest;
-import com.example.shiftplanningtool.exception.validation.ValidationException;
+import com.example.shiftplanningtool.exception.ApplicationException;
+import com.example.shiftplanningtool.exception.ErrorCode;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -69,7 +70,7 @@ public class DepartmentController {
 
     private void validatePutRequest(UpdateDepartmentRequest request) {
         if (request.getName() == null || request.getName().isBlank()) {
-            throw new ValidationException("name is required for PUT");
+            throw ApplicationException.of(ErrorCode.VALIDATION_ERROR, "Department name cannot be empty");
         }
     }
 }

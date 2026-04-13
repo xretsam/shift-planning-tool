@@ -3,9 +3,8 @@ package com.example.shiftplanningtool.shift;
 import com.example.shiftplanningtool.common.dto.PageResponse;
 import com.example.shiftplanningtool.department.Department;
 import com.example.shiftplanningtool.department.DepartmentRepository;
-import com.example.shiftplanningtool.exception.domain.DuplicateEntityException;
-import com.example.shiftplanningtool.exception.domain.EntityNotFoundException;
-import com.example.shiftplanningtool.exception.validation.ValidationException;
+import com.example.shiftplanningtool.exception.ApplicationException;
+import com.example.shiftplanningtool.exception.ErrorCode;
 import com.example.shiftplanningtool.shift.dto.CreateShiftRequest;
 import com.example.shiftplanningtool.shift.dto.ShiftFilterRequest;
 import com.example.shiftplanningtool.shift.dto.ShiftResponse;
@@ -28,12 +27,15 @@ public class ShiftService {
     private final ShiftMapper shiftMapper;
 
     public ShiftResponse createShift(CreateShiftRequest request) {
-        // TODO: validate shift is not outdated.
         Department department = departmentRepository.findById(request.getDepartmentId())
-                .orElseThrow(() -> new EntityNotFoundException("Department", "id", request.getDepartmentId()));
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "Department", "id", request.getDepartmentId()
+                ));
 
         ShiftType shiftType = shiftTypeRepository.findById(request.getShiftTypeId())
-                .orElseThrow(() -> new EntityNotFoundException("ShiftType", "id", request.getShiftTypeId()));
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "ShiftType", "id", request.getShiftTypeId()
+                ));
 
         validateShiftTypeBelongsToDepartment(shiftType, department);
         validateShiftTypeIsActive(shiftType);
@@ -44,7 +46,7 @@ public class ShiftService {
                 request.getDate(),
                 shiftType.getId()
         )) {
-            throw new DuplicateEntityException(
+            throw ApplicationException.duplicateEntity(
                     "Shift",
                     "departmentId+date+shiftTypeId",
                     department.getId() + ":" + request.getDate() + ":" + shiftType.getId()
@@ -65,12 +67,16 @@ public class ShiftService {
 
     public ShiftResponse updateShift(Long shiftId, UpdateShiftRequest request) {
         Shift existing = shiftRepository.findById(shiftId)
-                .orElseThrow(() -> new EntityNotFoundException("Shift", "id", shiftId));
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "Shift", "id", shiftId
+                ));
 
         ShiftType targetShiftType = existing.getShiftType();
         if (request.getShiftTypeId() != null) {
             targetShiftType = shiftTypeRepository.findById(request.getShiftTypeId())
-                    .orElseThrow(() -> new EntityNotFoundException("ShiftType", "id", request.getShiftTypeId()));
+                    .orElseThrow(() -> ApplicationException.entityNotFound(
+                            "ShiftType", "id", request.getShiftTypeId()
+                    ));
 
             validateShiftTypeBelongsToDepartment(targetShiftType, existing.getDepartment());
             validateShiftTypeIsActive(targetShiftType);
@@ -94,7 +100,7 @@ public class ShiftService {
                 targetDate,
                 targetShiftType.getId()
         )) {
-            throw new DuplicateEntityException(
+            throw ApplicationException.duplicateEntity(
                     "Shift",
                     "departmentId+date+shiftTypeId",
                     existing.getDepartment().getId() + ":" + targetDate + ":" + targetShiftType.getId()
@@ -102,7 +108,6 @@ public class ShiftService {
         }
 
         if (request.getShiftTypeId() != null) {
-            // TODO: can we change shift type at the moment? Requires logic related to whether it is active + existing assignments.
             setShiftType(existing, targetShiftType);
             existing.refreshSnapshotFromShiftType();
         }
@@ -127,7 +132,9 @@ public class ShiftService {
     @Transactional
     public ShiftResponse getShiftById(Long shiftId) {
         Shift shift = shiftRepository.findById(shiftId)
-                .orElseThrow(() -> new EntityNotFoundException("Shift", "id", shiftId));
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "Shift", "id", shiftId
+                ));
         return shiftMapper.toResponse(shift);
     }
 
@@ -149,32 +156,46 @@ public class ShiftService {
 
     public void deleteShift(Long shiftId) {
         Shift shift = shiftRepository.findById(shiftId)
-                .orElseThrow(() -> new EntityNotFoundException("Shift", "id", shiftId));
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "Shift", "id", shiftId
+                ));
 
         shiftRepository.delete(shift);
     }
 
     private void validatePageable(Pageable pageable) {
         if (pageable.getPageSize() > 100) {
-            throw new ValidationException("Page size must not exceed 100");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "Page size must not exceed 100"
+            );
         }
     }
 
     private void validateRequiredWorkers(Integer requiredWorkers) {
         if (requiredWorkers == null || requiredWorkers < 1) {
-            throw new ValidationException("requiredWorkers must be greater than 0");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "requiredWorkers must be greater than 0"
+            );
         }
     }
 
     private void validateShiftTypeBelongsToDepartment(ShiftType shiftType, Department department) {
         if (!shiftType.getDepartment().getId().equals(department.getId())) {
-            throw new ValidationException("Shift type belongs to a different department");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "Shift type belongs to a different department"
+            );
         }
     }
 
     private void validateShiftTypeIsActive(ShiftType shiftType) {
         if (!Boolean.TRUE.equals(shiftType.getActive())) {
-            throw new ValidationException("Shift type is inactive");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "Shift type is inactive"
+            );
         }
     }
 

@@ -1,7 +1,8 @@
 package com.example.shiftplanningtool.shift;
 
 import com.example.shiftplanningtool.common.dto.PageResponse;
-import com.example.shiftplanningtool.exception.validation.ValidationException;
+import com.example.shiftplanningtool.exception.ApplicationException;
+import com.example.shiftplanningtool.exception.ErrorCode;
 import com.example.shiftplanningtool.shift.dto.CreateShiftRequest;
 import com.example.shiftplanningtool.shift.dto.ShiftFilterRequest;
 import com.example.shiftplanningtool.shift.dto.ShiftResponse;
@@ -79,16 +80,28 @@ public class ShiftController {
 
     private void validatePutRequest(UpdateShiftRequest request) {
         if (request.getShiftTypeId() == null) {
-            throw new ValidationException("shiftTypeId is required for PUT");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "shiftTypeId is required for PUT"
+            );
         }
         if (request.getDate() == null) {
-            throw new ValidationException("date is required for PUT");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "date is required for PUT"
+            );
         }
         if (request.getRequiredWorkers() == null) {
-            throw new ValidationException("requiredWorkers is required for PUT");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "requiredWorkers is required for PUT"
+            );
         }
         if (request.getStatus() == null) {
-            throw new ValidationException("status is required for PUT");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "status is required for PUT"
+            );
         }
     }
 }

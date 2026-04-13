@@ -1,7 +1,8 @@
 package com.example.shiftplanningtool.user;
 
 import com.example.shiftplanningtool.common.dto.PageResponse;
-import com.example.shiftplanningtool.exception.validation.ValidationException;
+import com.example.shiftplanningtool.exception.ApplicationException;
+import com.example.shiftplanningtool.exception.ErrorCode;
 import com.example.shiftplanningtool.security.auth.AuthorizationService;
 import com.example.shiftplanningtool.user.dto.*;
 import jakarta.validation.Valid;
@@ -98,19 +99,34 @@ public class UserController {
 
     private void validatePutRequest(UpdateUserRequest request) {
         if (request.getFullName() == null || request.getFullName().isBlank()) {
-            throw new ValidationException("fullName is required for PUT");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "fullName is required for PUT"
+            );
         }
         if (request.getDepartmentId() == null) {
-            throw new ValidationException("departmentId is required for PUT");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "departmentId is required for PUT"
+            );
         }
         if (request.getEmail() == null || request.getEmail().isBlank()) {
-            throw new ValidationException("email is required for PUT");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "email is required for PUT"
+            );
         }
         if (request.getPersonnelId() == null) {
-            throw new ValidationException("personnelId is required for PUT");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "personnelId is required for PUT"
+            );
         }
         if (request.getJobTitle() == null || request.getJobTitle().isBlank()) {
-            throw new ValidationException("jobTitle is required for PUT");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "jobTitle is required for PUT"
+            );
         }
     }
 }

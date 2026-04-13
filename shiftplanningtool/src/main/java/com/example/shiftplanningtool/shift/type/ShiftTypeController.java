@@ -1,7 +1,8 @@
 package com.example.shiftplanningtool.shift.type;
 
 import com.example.shiftplanningtool.common.dto.PageResponse;
-import com.example.shiftplanningtool.exception.validation.ValidationException;
+import com.example.shiftplanningtool.exception.ApplicationException;
+import com.example.shiftplanningtool.exception.ErrorCode;
 import com.example.shiftplanningtool.shift.type.dto.CreateShiftTypeRequest;
 import com.example.shiftplanningtool.shift.type.dto.ShiftTypeFilterRequest;
 import com.example.shiftplanningtool.shift.type.dto.ShiftTypeResponse;
@@ -83,16 +84,28 @@ public class ShiftTypeController {
 
     private void validatePutRequest(UpdateShiftTypeRequest request) {
         if (request.getName() == null || request.getName().isBlank()) {
-            throw new ValidationException("name is required for PUT");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "name is required for PUT"
+            );
         }
         if (request.getStartTime() == null) {
-            throw new ValidationException("startTime is required for PUT");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "startTime is required for PUT"
+            );
         }
         if (request.getDurationMinutes() == null) {
-            throw new ValidationException("durationMinutes is required for PUT");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "durationMinutes is required for PUT"
+            );
         }
         if (request.getActive() == null) {
-            throw new ValidationException("active is required for PUT");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "active is required for PUT"
+            );
         }
     }
 }

@@ -5,9 +5,8 @@ import com.example.shiftplanningtool.department.dto.CreateDepartmentRequest;
 import com.example.shiftplanningtool.department.dto.DepartmentFilterRequest;
 import com.example.shiftplanningtool.department.dto.DepartmentResponse;
 import com.example.shiftplanningtool.department.dto.UpdateDepartmentRequest;
-import com.example.shiftplanningtool.exception.domain.DuplicateEntityException;
-import com.example.shiftplanningtool.exception.domain.EntityNotFoundException;
-import com.example.shiftplanningtool.exception.validation.ValidationException;
+import com.example.shiftplanningtool.exception.ApplicationException;
+import com.example.shiftplanningtool.exception.ErrorCode;
 import com.example.shiftplanningtool.user.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -23,12 +22,11 @@ public class DepartmentService {
     private final DepartmentMapper departmentMapper;
     private final UserRepository userRepository;
 
-    @Transactional
     public DepartmentResponse createDepartment(CreateDepartmentRequest request) {
         String normalizedName = normalizeName(request.getName());
 
         if (departmentRepository.existsByNameIgnoreCase(normalizedName)) {
-            throw new DuplicateEntityException("Department", "name", normalizedName);
+            throw ApplicationException.duplicateEntity("Department", "name", normalizedName);
         }
 
         Department department = Department.builder()
@@ -39,17 +37,16 @@ public class DepartmentService {
         return departmentMapper.toResponse(savedDepartment);
     }
 
-    @Transactional
     public DepartmentResponse updateDepartment(Long departmentId, UpdateDepartmentRequest request) {
         Department existingDepartment = departmentRepository.findById(departmentId)
-                .orElseThrow(() -> new EntityNotFoundException("Department", "id", departmentId));
+                .orElseThrow(() -> ApplicationException.entityNotFound("Department", "id", departmentId));
 
         if (request.getName() != null) {
             String normalizedName = normalizeName(request.getName());
 
             if (!existingDepartment.getName().equalsIgnoreCase(normalizedName)
                     && departmentRepository.existsByNameIgnoreCase(normalizedName)) {
-                throw new DuplicateEntityException("Department", "name", normalizedName);
+                throw ApplicationException.duplicateEntity("Department", "name", normalizedName);
             }
 
             existingDepartment.setName(normalizedName);
@@ -59,14 +56,12 @@ public class DepartmentService {
         return departmentMapper.toResponse(updatedDepartment);
     }
 
-    @Transactional
     public DepartmentResponse getDepartmentById(Long departmentId) {
         Department department = departmentRepository.findById(departmentId)
-                .orElseThrow(() -> new EntityNotFoundException("Department", "id", departmentId));
+                .orElseThrow(() -> ApplicationException.entityNotFound("Department", "id", departmentId));
         return departmentMapper.toResponse(department);
     }
 
-    @Transactional
     public PageResponse<DepartmentResponse> getDepartments(
             DepartmentFilterRequest filter,
             Pageable pageable
@@ -82,13 +77,15 @@ public class DepartmentService {
         return PageResponse.from(page);
     }
 
-    @Transactional
     public void deleteDepartment(Long departmentId) {
         Department department = departmentRepository.findById(departmentId)
-                .orElseThrow(() -> new EntityNotFoundException("Department", "id", departmentId));
+                .orElseThrow(() -> ApplicationException.entityNotFound("Department", "id", departmentId));
 
         if (userRepository.existsByDepartmentId(departmentId)) {
-            throw new ValidationException("Cannot delete department that still has assigned users");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "Cannot delete department that still has assigned users"
+            );
         }
 
         departmentRepository.delete(department);
@@ -96,7 +93,10 @@ public class DepartmentService {
 
     private void validatePageable(Pageable pageable) {
         if (pageable.getPageSize() > 100) {
-            throw new ValidationException("Page size must not exceed 100");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "Page size must not exceed 100"
+            );
         }
     }
 

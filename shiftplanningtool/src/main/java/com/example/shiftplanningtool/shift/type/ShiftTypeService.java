@@ -3,9 +3,8 @@ package com.example.shiftplanningtool.shift.type;
 import com.example.shiftplanningtool.common.dto.PageResponse;
 import com.example.shiftplanningtool.department.Department;
 import com.example.shiftplanningtool.department.DepartmentRepository;
-import com.example.shiftplanningtool.exception.domain.DuplicateEntityException;
-import com.example.shiftplanningtool.exception.domain.EntityNotFoundException;
-import com.example.shiftplanningtool.exception.validation.ValidationException;
+import com.example.shiftplanningtool.exception.ApplicationException;
+import com.example.shiftplanningtool.exception.ErrorCode;
 import com.example.shiftplanningtool.shift.type.dto.CreateShiftTypeRequest;
 import com.example.shiftplanningtool.shift.type.dto.ShiftTypeFilterRequest;
 import com.example.shiftplanningtool.shift.type.dto.ShiftTypeResponse;
@@ -26,13 +25,18 @@ public class ShiftTypeService {
 
     public ShiftTypeResponse createShiftType(CreateShiftTypeRequest request) {
         Department department = departmentRepository.findById(request.getDepartmentId())
-                .orElseThrow(() -> new EntityNotFoundException("Department", "id", request.getDepartmentId()));
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "Department", "id", request.getDepartmentId()
+                ));
 
         String normalizedName = normalizeName(request.getName());
 
         if (shiftTypeRepository.existsByDepartmentIdAndNameIgnoreCase(department.getId(), normalizedName)) {
-            throw new DuplicateEntityException("ShiftType", "departmentId+name",
-                    department.getId() + ":" + normalizedName);
+            throw ApplicationException.duplicateEntity(
+                    "ShiftType",
+                    "departmentId+name",
+                    department.getId() + ":" + normalizedName
+            );
         }
 
         validateDuration(request.getDurationMinutes());
@@ -53,13 +57,17 @@ public class ShiftTypeService {
 
     public ShiftTypeResponse updateShiftType(Long shiftTypeId, UpdateShiftTypeRequest request) {
         ShiftType existing = shiftTypeRepository.findById(shiftTypeId)
-                .orElseThrow(() -> new EntityNotFoundException("ShiftType", "id", shiftTypeId));
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "ShiftType", "id", shiftTypeId
+                ));
 
         Department targetDepartment = existing.getDepartment();
-        if (request.getDepartmentId() != null) {
-            targetDepartment = departmentRepository.findById(request.getDepartmentId())
-                    .orElseThrow(() -> new EntityNotFoundException("Department", "id", request.getDepartmentId()));
-        }
+//        if (request.getDepartmentId() != null) {
+//            targetDepartment = departmentRepository.findById(request.getDepartmentId())
+//                    .orElseThrow(() -> ApplicationException.entityNotFound(
+//                            "Department", "id", request.getDepartmentId()
+//                    ));
+//        }
 
         String targetName = request.getName() != null
                 ? normalizeName(request.getName())
@@ -68,8 +76,11 @@ public class ShiftTypeService {
         if ((!existing.getDepartment().getId().equals(targetDepartment.getId())
                 || !existing.getName().equalsIgnoreCase(targetName))
                 && shiftTypeRepository.existsByDepartmentIdAndNameIgnoreCase(targetDepartment.getId(), targetName)) {
-            throw new DuplicateEntityException("ShiftType", "departmentId+name",
-                    targetDepartment.getId() + ":" + targetName);
+            throw ApplicationException.duplicateEntity(
+                    "ShiftType",
+                    "departmentId+name",
+                    targetDepartment.getId() + ":" + targetName
+            );
         }
 
         if (request.getName() != null) {
@@ -99,7 +110,9 @@ public class ShiftTypeService {
     @Transactional
     public ShiftTypeResponse getShiftTypeById(Long shiftTypeId) {
         ShiftType shiftType = shiftTypeRepository.findById(shiftTypeId)
-                .orElseThrow(() -> new EntityNotFoundException("ShiftType", "id", shiftTypeId));
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "ShiftType", "id", shiftTypeId
+                ));
         return shiftTypeMapper.toResponse(shiftType);
     }
 
@@ -121,7 +134,9 @@ public class ShiftTypeService {
 
     public ShiftTypeResponse activateShiftType(Long shiftTypeId) {
         ShiftType shiftType = shiftTypeRepository.findById(shiftTypeId)
-                .orElseThrow(() -> new EntityNotFoundException("ShiftType", "id", shiftTypeId));
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "ShiftType", "id", shiftTypeId
+                ));
 
         shiftType.setActive(true);
         return shiftTypeMapper.toResponse(shiftTypeRepository.save(shiftType));
@@ -129,7 +144,9 @@ public class ShiftTypeService {
 
     public ShiftTypeResponse deactivateShiftType(Long shiftTypeId) {
         ShiftType shiftType = shiftTypeRepository.findById(shiftTypeId)
-                .orElseThrow(() -> new EntityNotFoundException("ShiftType", "id", shiftTypeId));
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "ShiftType", "id", shiftTypeId
+                ));
 
         shiftType.setActive(false);
         return shiftTypeMapper.toResponse(shiftTypeRepository.save(shiftType));
@@ -137,23 +154,34 @@ public class ShiftTypeService {
 
     public void deleteShiftType(Long shiftTypeId) {
         ShiftType shiftType = shiftTypeRepository.findById(shiftTypeId)
-                .orElseThrow(() -> new EntityNotFoundException("ShiftType", "id", shiftTypeId));
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "ShiftType", "id", shiftTypeId
+                ));
 
         shiftTypeRepository.delete(shiftType);
     }
 
     private void validatePageable(Pageable pageable) {
         if (pageable.getPageSize() > 100) {
-            throw new ValidationException("Page size must not exceed 100");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "Page size must not exceed 100"
+            );
         }
     }
 
     private void validateDuration(Integer durationMinutes) {
         if (durationMinutes == null || durationMinutes < 1) {
-            throw new ValidationException("durationMinutes must be greater than 0");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "durationMinutes must be greater than 0"
+            );
         }
         if (durationMinutes > 24 * 60) {
-            throw new ValidationException("durationMinutes must not exceed 1440");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "durationMinutes must not exceed 1440"
+            );
         }
     }
 
@@ -168,5 +196,4 @@ public class ShiftTypeService {
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
     }
-
 }

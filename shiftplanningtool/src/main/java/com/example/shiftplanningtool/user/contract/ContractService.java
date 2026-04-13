@@ -1,8 +1,8 @@
 package com.example.shiftplanningtool.user.contract;
 
 import com.example.shiftplanningtool.common.dto.PageResponse;
-import com.example.shiftplanningtool.exception.domain.EntityNotFoundException;
-import com.example.shiftplanningtool.exception.validation.ValidationException;
+import com.example.shiftplanningtool.exception.ApplicationException;
+import com.example.shiftplanningtool.exception.ErrorCode;
 import com.example.shiftplanningtool.user.User;
 import com.example.shiftplanningtool.user.UserRepository;
 import com.example.shiftplanningtool.user.contract.dto.ContractFilterRequest;
@@ -30,7 +30,9 @@ public class ContractService {
         validateDateRange(request.getValidFrom(), request.getValidTo());
 
         User user = userRepository.findById(request.getUserId())
-                .orElseThrow(() -> new EntityNotFoundException("User", "id", request.getUserId()));
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "User", "id", request.getUserId()
+                ));
 
         ContractStatus status = request.getStatus() != null ? request.getStatus() : ContractStatus.DRAFT;
 
@@ -54,7 +56,9 @@ public class ContractService {
 
     public ContractResponse updateContract(Long contractId, UpdateContractRequest request) {
         Contract existing = contractRepository.findById(contractId)
-                .orElseThrow(() -> new EntityNotFoundException("Contract", "id", contractId));
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "Contract", "id", contractId
+                ));
 
         ContractType contractType = request.getContractType() != null
                 ? request.getContractType()
@@ -107,7 +111,9 @@ public class ContractService {
     @Transactional
     public ContractResponse getContractById(Long contractId) {
         Contract contract = contractRepository.findById(contractId)
-                .orElseThrow(() -> new EntityNotFoundException("Contract", "id", contractId));
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "Contract", "id", contractId
+                ));
         return contractMapper.toResponse(contract);
     }
 
@@ -138,8 +144,10 @@ public class ContractService {
                         targetDate,
                         targetDate
                 )
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Contract", "activeForUserIdAtDate", "userId=" + userId + ", date=" + targetDate
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "Contract",
+                        "activeForUserIdAtDate",
+                        "userId=" + userId + ", date=" + targetDate
                 ));
 
         return contractMapper.toResponse(contract);
@@ -147,26 +155,40 @@ public class ContractService {
 
     public void deleteContract(Long contractId) {
         Contract contract = contractRepository.findById(contractId)
-                .orElseThrow(() -> new EntityNotFoundException("Contract", "id", contractId));
+                .orElseThrow(() -> ApplicationException.entityNotFound(
+                        "Contract", "id", contractId
+                ));
 
         contractRepository.delete(contract);
     }
 
     private void validatePageable(Pageable pageable) {
         if (pageable.getPageSize() > 100) {
-            throw new ValidationException("Page size must not exceed 100");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "Page size must not exceed 100"
+            );
         }
     }
 
     private void validateDateRange(LocalDate validFrom, LocalDate validTo) {
         if (validFrom == null) {
-            throw new ValidationException("validFrom must not be null");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "validFrom must not be null"
+            );
         }
         if (validTo == null) {
-            throw new ValidationException("validTo must not be null");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "validTo must not be null"
+            );
         }
         if (validTo.isBefore(validFrom)) {
-            throw new ValidationException("validTo must not be before validFrom");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "validTo must not be before validFrom"
+            );
         }
     }
 
@@ -179,7 +201,10 @@ public class ContractService {
         );
 
         if (!overlaps.isEmpty()) {
-            throw new ValidationException("User already has an overlapping active contract");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "User already has an overlapping active contract"
+            );
         }
     }
 
@@ -193,7 +218,10 @@ public class ContractService {
         );
 
         if (!overlaps.isEmpty()) {
-            throw new ValidationException("User already has an overlapping active contract");
+            throw ApplicationException.of(
+                    ErrorCode.VALIDATION_ERROR,
+                    "User already has an overlapping active contract"
+            );
         }
     }
 }
