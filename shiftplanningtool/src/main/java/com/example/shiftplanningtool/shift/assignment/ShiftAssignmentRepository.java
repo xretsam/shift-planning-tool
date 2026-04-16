@@ -24,4 +24,6 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
             LocalDate from,
             LocalDate to
     );
+
+    List<ShiftAssignment> findByAssignedUserIdAndStatus(Long userId, ShiftAssignmentStatus shiftAssignmentStatus);
 }

@@ -9,8 +9,11 @@ import com.example.shiftplanningtool.user.dto.CreateUserRequest;
 import com.example.shiftplanningtool.user.dto.UpdateUserRequest;
 import com.example.shiftplanningtool.user.dto.UserFilterRequest;
 import com.example.shiftplanningtool.user.dto.UserResponse;
+import com.example.shiftplanningtool.user.event.UserDeactivatedEvent;
+import com.example.shiftplanningtool.user.event.UserDepartmentChangedEvent;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -24,6 +27,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final DepartmentRepository departmentRepository;
     private final UserMapper userMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     public UserResponse createUser(CreateUserRequest request) {
         String normalizedEmail = normalizeEmail(request.getEmail());
@@ -63,6 +67,12 @@ public class UserService {
                         "User", "id", userId
                 ));
 
+        Long oldDepartmentId = existingUser.getDepartment() != null
+                ? existingUser.getDepartment().getId()
+                : null;
+        Long newDepartmentId = oldDepartmentId;
+        boolean departmentChanged = false;
+
         if (request.getEmail() != null) {
             String normalizedEmail = normalizeEmail(request.getEmail());
 
@@ -88,6 +98,10 @@ public class UserService {
                     .orElseThrow(() -> ApplicationException.entityNotFound(
                             "Department", "id", request.getDepartmentId()
                     ));
+
+            newDepartmentId = department.getId();
+            departmentChanged = !newDepartmentId.equals(oldDepartmentId);
+
             existingUser.setDepartment(department);
         }
 
@@ -112,10 +126,20 @@ public class UserService {
         }
 
         User updatedUser = userRepository.save(existingUser);
+
+        if (departmentChanged) {
+            eventPublisher.publishEvent(
+                    new UserDepartmentChangedEvent(
+                            updatedUser.getId(),
+                            oldDepartmentId,
+                            newDepartmentId
+                    )
+            );
+        }
+
         return userMapper.toResponse(updatedUser);
     }
 
-    @Transactional
     public UserResponse getUserById(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> ApplicationException.entityNotFound(
@@ -124,7 +148,6 @@ public class UserService {
         return userMapper.toResponse(user);
     }
 
-    @Transactional
     public List<UserResponse> getAllUsers() {
         return userRepository.findAll().stream()
                 .map(userMapper::toResponse)
@@ -138,7 +161,6 @@ public class UserService {
         return PageResponse.from(page);
     }
 
-    @Transactional
     public PageResponse<UserResponse> getUsers(UserFilterRequest filter, Pageable pageable) {
         validatePageable(pageable);
 
@@ -174,8 +196,14 @@ public class UserService {
                         "User", "id", userId
                 ));
 
+        boolean wasActive = Boolean.TRUE.equals(user.getActive());
         user.setActive(false);
         User updatedUser = userRepository.save(user);
+
+        if (wasActive) {
+            eventPublisher.publishEvent(new UserDeactivatedEvent(updatedUser.getId()));
+        }
+
         return userMapper.toResponse(updatedUser);
     }
 

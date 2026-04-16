@@ -10,10 +10,14 @@ import com.example.shiftplanningtool.shift.ShiftStatusManager;
 import com.example.shiftplanningtool.shift.assignment.dto.CreateShiftAssignmentRequest;
 import com.example.shiftplanningtool.shift.assignment.dto.ShiftAssignmentFilterRequest;
 import com.example.shiftplanningtool.shift.assignment.dto.ShiftAssignmentResponse;
+import com.example.shiftplanningtool.shift.assignment.event.ShiftAssignmentCancelledEvent;
+import com.example.shiftplanningtool.shift.assignment.event.ShiftAssignmentCreatedEvent;
+import com.example.shiftplanningtool.shift.assignment.event.ShiftAssignmentDeclinedEvent;
 import com.example.shiftplanningtool.user.User;
 import com.example.shiftplanningtool.user.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -29,6 +33,7 @@ public class ShiftAssignmentService {
     private final UserRepository userRepository;
     private final ShiftStatusManager shiftStatusManager;
     private final AuthorizationService authorizationService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public ShiftAssignmentResponse createAssignment(CreateShiftAssignmentRequest request) {
         Shift shift = shiftRepository.findById(request.getShiftId())
@@ -38,8 +43,6 @@ public class ShiftAssignmentService {
                 .orElseThrow(() -> ApplicationException.entityNotFound("User", "id", request.getAssignedUserId()));
 
         User assignedBy = authorizationService.getCurrentUser();
-//        User assignedBy = userRepository.findById(request.getAssignedByUserId())
-//                .orElseThrow(() -> ApplicationException.entityNotFound("User", "id", request.getAssignedByUserId()));
 
         shiftAssignmentPolicyService.validateCanAssign(shift, assignedUser);
 
@@ -47,6 +50,15 @@ public class ShiftAssignmentService {
         ShiftAssignment saved = shiftAssignmentRepository.save(assignment);
 
         shiftStatusManager.recalculateStatus(shift);
+
+        eventPublisher.publishEvent(
+                new ShiftAssignmentCreatedEvent(
+                        saved.getId(),
+                        saved.getShift().getId(),
+                        saved.getAssignedUser().getId(),
+                        saved.getAssignedBy().getId()
+                )
+        );
 
         return shiftAssignmentMapper.toResponse(saved);
     }
@@ -86,6 +98,14 @@ public class ShiftAssignmentService {
 
         shiftStatusManager.recalculateStatus(assignment.getShift());
 
+        eventPublisher.publishEvent(
+                new ShiftAssignmentDeclinedEvent(
+                        updated.getId(),
+                        updated.getShift().getId(),
+                        updated.getAssignedUser().getId()
+                )
+        );
+
         return shiftAssignmentMapper.toResponse(updated);
     }
 
@@ -99,6 +119,14 @@ public class ShiftAssignmentService {
         ShiftAssignment updated = shiftAssignmentRepository.save(assignment);
 
         shiftStatusManager.recalculateStatus(assignment.getShift());
+
+        eventPublisher.publishEvent(
+                new ShiftAssignmentCancelledEvent(
+                        updated.getId(),
+                        updated.getShift().getId(),
+                        updated.getAssignedUser().getId()
+                )
+        );
 
         return shiftAssignmentMapper.toResponse(updated);
     }

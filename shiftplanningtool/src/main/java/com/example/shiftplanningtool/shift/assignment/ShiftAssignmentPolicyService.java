@@ -23,10 +23,10 @@ public class ShiftAssignmentPolicyService {
     private final Clock clock;
 
     public void validateCanAssign(Shift shift, User user) {
+        validateCapacityAvailable(shift);
         validateShiftOpenForAssignment(shift);
         validateUserEligibleForShift(user, shift);
         validateNoDuplicateAssignment(shift.getId(), user.getId());
-        validateCapacityAvailable(shift);
         validateNoOverlap(user, shift);
     }
 

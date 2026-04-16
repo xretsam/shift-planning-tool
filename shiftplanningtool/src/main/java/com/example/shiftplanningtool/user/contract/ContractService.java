@@ -9,8 +9,10 @@ import com.example.shiftplanningtool.user.contract.dto.ContractFilterRequest;
 import com.example.shiftplanningtool.user.contract.dto.ContractResponse;
 import com.example.shiftplanningtool.user.contract.dto.CreateContractRequest;
 import com.example.shiftplanningtool.user.contract.dto.UpdateContractRequest;
+import com.example.shiftplanningtool.user.contract.event.ContractChangedEvent;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -25,6 +27,7 @@ public class ContractService {
     private final ContractRepository contractRepository;
     private final UserRepository userRepository;
     private final ContractMapper contractMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     public ContractResponse createContract(CreateContractRequest request) {
         validateDateRange(request.getValidFrom(), request.getValidTo());
@@ -51,6 +54,9 @@ public class ContractService {
         contract.setStatus(status);
 
         Contract saved = contractRepository.save(contract);
+
+        eventPublisher.publishEvent(new ContractChangedEvent(saved.getId(), saved.getUser().getId()));
+
         return contractMapper.toResponse(saved);
     }
 
@@ -105,10 +111,12 @@ public class ContractService {
         );
 
         Contract updated = contractRepository.save(existing);
+
+        eventPublisher.publishEvent(new ContractChangedEvent(updated.getId(), updated.getUser().getId()));
+
         return contractMapper.toResponse(updated);
     }
 
-    @Transactional
     public ContractResponse getContractById(Long contractId) {
         Contract contract = contractRepository.findById(contractId)
                 .orElseThrow(() -> ApplicationException.entityNotFound(
@@ -117,7 +125,6 @@ public class ContractService {
         return contractMapper.toResponse(contract);
     }
 
-    @Transactional
     public PageResponse<ContractResponse> getContracts(
             ContractFilterRequest filter,
             Pageable pageable
@@ -133,7 +140,6 @@ public class ContractService {
         return PageResponse.from(page);
     }
 
-    @Transactional
     public ContractResponse getActiveContract(Long userId, LocalDate date) {
         LocalDate targetDate = date != null ? date : LocalDate.now();
 
@@ -159,7 +165,12 @@ public class ContractService {
                         "Contract", "id", contractId
                 ));
 
+        Long userId = contract.getUser().getId();
+        Long deletedContractId = contract.getId();
+
         contractRepository.delete(contract);
+
+        eventPublisher.publishEvent(new ContractChangedEvent(deletedContractId, userId));
     }
 
     private void validatePageable(Pageable pageable) {

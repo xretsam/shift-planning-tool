@@ -10,10 +10,14 @@ import com.example.shiftplanningtool.shift.dto.CreateShiftRequest;
 import com.example.shiftplanningtool.shift.dto.ShiftFilterRequest;
 import com.example.shiftplanningtool.shift.dto.ShiftResponse;
 import com.example.shiftplanningtool.shift.dto.UpdateShiftRequest;
+import com.example.shiftplanningtool.shift.event.ShiftCancelledEvent;
+import com.example.shiftplanningtool.shift.event.ShiftCreatedEvent;
+import com.example.shiftplanningtool.shift.event.ShiftPublishedEvent;
 import com.example.shiftplanningtool.shift.type.ShiftType;
 import com.example.shiftplanningtool.shift.type.ShiftTypeRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -28,6 +32,7 @@ public class ShiftService {
     private final ShiftMapper shiftMapper;
     private final ShiftPolicyService shiftPolicyService;
     private final ShiftAssignmentService shiftAssignmentService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public ShiftResponse createShift(CreateShiftRequest request) {
         Department department = departmentRepository.findById(request.getDepartmentId())
@@ -65,6 +70,8 @@ public class ShiftService {
         );
 
         Shift saved = shiftRepository.save(shift);
+        eventPublisher.publishEvent(new ShiftCreatedEvent(saved.getId()));
+
         return shiftMapper.toResponse(saved);
     }
 
@@ -141,7 +148,10 @@ public class ShiftService {
         shiftPolicyService.validateCanPublish(shift);
         shift.publish();
 
-        return shiftMapper.toResponse(shiftRepository.save(shift));
+        Shift saved = shiftRepository.save(shift);
+        eventPublisher.publishEvent(new ShiftPublishedEvent(saved.getId()));
+
+        return shiftMapper.toResponse(saved);
     }
 
     public ShiftResponse cancelShift(Long shiftId) {
@@ -155,7 +165,10 @@ public class ShiftService {
         shiftAssignmentService.cancelAllActiveAssignmentsForShift(shiftId);
         shift.cancel();
 
-        return shiftMapper.toResponse(shiftRepository.save(shift));
+        Shift saved = shiftRepository.save(shift);
+        eventPublisher.publishEvent(new ShiftCancelledEvent(saved.getId()));
+
+        return shiftMapper.toResponse(saved);
     }
 
     @Transactional
