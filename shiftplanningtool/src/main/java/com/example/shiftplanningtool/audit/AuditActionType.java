@@ -1,0 +1,16 @@
+package com.example.shiftplanningtool.audit;
+
+public enum AuditActionType {
+    USER_DEACTIVATED,
+    USER_DEPARTMENT_CHANGED,
+
+    CONTRACT_CHANGED,
+
+    SHIFT_CREATED,
+    SHIFT_PUBLISHED,
+    SHIFT_CANCELLED,
+
+    SHIFT_ASSIGNMENT_CREATED,
+    SHIFT_ASSIGNMENT_DECLINED,
+    SHIFT_ASSIGNMENT_CANCELLED
+}
