@@ -10,4 +10,7 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     boolean existsByPersonnelId(Integer personnelId);
     Optional<User> findByEmailIgnoreCase(String email);
     boolean existsByDepartmentId(Long departmentId);
+    Optional<User> findByExternalSubject(String externalSubject);
+
+    boolean existsByExternalSubject(String externalSubject);
 }

@@ -86,6 +86,10 @@ public class User {
     @Column(length = 10, nullable = false)
     private String preferredLanguage = "en";
 
+    @Setter
+    @Column(name = "external_subject", unique = true)
+    private String externalSubject;
+
     @PrePersist
     public void onCreate() {
         this.createdAt = LocalDateTime.now();

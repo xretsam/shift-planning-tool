@@ -35,7 +35,12 @@ public enum ErrorCode {
 
     CONTRACT_NOT_ACTIVE(HttpStatus.BAD_REQUEST, "User has no active contract for this date"),
     USER_INACTIVE(HttpStatus.BAD_REQUEST, "User is not active"),
-    USER_DEPARTMENT_MISMATCH(HttpStatus.BAD_REQUEST, "User belongs to another department");
+    USER_DEPARTMENT_MISMATCH(HttpStatus.BAD_REQUEST, "User belongs to another department"),
+
+    INVALID_EXTERNAL_IDENTITY(HttpStatus.BAD_REQUEST, "Invalid external identity"),
+    USER_NOT_PROVISIONED(HttpStatus.BAD_REQUEST, "User is not provisioned"),
+    EXTERNAL_IDENTITY_CONFLICT(HttpStatus.CONFLICT, "External identity conflict"),
+    UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "Unauthenticated");
 
     private final HttpStatus httpStatus;
     private final String defaultMessage;
