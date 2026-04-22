@@ -11,15 +11,15 @@ import lombok.*;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
-@Entity()
+@Builder(toBuilder = true)
+@Entity
 @Table(name = "\"user\"")
 public class User {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(updatable = false, nullable = false)
@@ -86,16 +86,14 @@ public class User {
     @Column(length = 10, nullable = false)
     private String preferredLanguage = "en";
 
-    @Setter
-    @Column(name = "external_subject", unique = true)
-    private String externalSubject;
-
     @PrePersist
     public void onCreate() {
         this.createdAt = LocalDateTime.now();
+
         if (this.active == null) {
             this.active = true;
         }
+
         if (this.preferredLanguage == null || this.preferredLanguage.isBlank()) {
             this.preferredLanguage = "en";
         }
@@ -108,21 +106,4 @@ public class User {
     public void removeRole(Role role) {
         roles.remove(role);
     }
-
-    @Override
-    public String toString() {
-        return "User{" +
-                "id=" + id +
-                ", fullName='" + fullName + '\'' +
-                ", email='" + email + '\'' +
-                ", personnelId=" + personnelId +
-                ", jobTitle='" + jobTitle + '\'' +
-                ", active=" + active +
-                ", preferredLanguage='" + preferredLanguage + '\'' +
-                ", createdAt=" + createdAt +
-                '}';
-    }
 }
-
-
-

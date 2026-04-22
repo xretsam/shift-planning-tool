@@ -1,49 +1,46 @@
-package com.example.shiftplanningtool.user;
+package com.example.shiftplanningtool.user.service;
 
 import com.example.shiftplanningtool.common.dto.PageResponse;
 import com.example.shiftplanningtool.department.Department;
 import com.example.shiftplanningtool.department.DepartmentRepository;
 import com.example.shiftplanningtool.exception.ApplicationException;
 import com.example.shiftplanningtool.exception.ErrorCode;
+import com.example.shiftplanningtool.security.identity.provisioning.service.IdentityProvisioningService;
+import com.example.shiftplanningtool.user.User;
+import com.example.shiftplanningtool.user.UserMapper;
+import com.example.shiftplanningtool.user.UserRepository;
+import com.example.shiftplanningtool.user.UserSpecifications;
 import com.example.shiftplanningtool.user.dto.CreateUserRequest;
 import com.example.shiftplanningtool.user.dto.UpdateUserRequest;
 import com.example.shiftplanningtool.user.dto.UserFilterRequest;
 import com.example.shiftplanningtool.user.dto.UserResponse;
 import com.example.shiftplanningtool.user.event.UserDeactivatedEvent;
 import com.example.shiftplanningtool.user.event.UserDepartmentChangedEvent;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class UserService {
+public class UserManagementService {
 
     private final UserRepository userRepository;
     private final DepartmentRepository departmentRepository;
     private final UserMapper userMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final IdentityProvisioningService identityProvisioningService;
 
     public UserResponse createUser(CreateUserRequest request) {
         String normalizedEmail = normalizeEmail(request.getEmail());
 
-        if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
-            throw ApplicationException.duplicateEntity("User", "email", normalizedEmail);
-        }
+        validateEmailUniqueness(normalizedEmail);
+        validatePersonnelIdUniqueness(request.getPersonnelId());
 
-        if (userRepository.existsByPersonnelId(request.getPersonnelId())) {
-            throw ApplicationException.duplicateEntity("User", "personnelId", request.getPersonnelId());
-        }
-
-        Department department = departmentRepository.findById(request.getDepartmentId())
-                .orElseThrow(() -> ApplicationException.entityNotFound(
-                        "Department", "id", request.getDepartmentId()
-                ));
+        Department department = getDepartment(request.getDepartmentId());
 
         User user = User.builder()
                 .fullName(request.getFullName())
@@ -57,21 +54,22 @@ public class UserService {
                 .active(request.getActive() != null ? request.getActive() : true)
                 .build();
 
-        User savedUser = userRepository.save(user);
+        User savedUser = saveWithDuplicateHandling(user);
+
+        identityProvisioningService.provisionIdentityAccount(savedUser);
+
         return userMapper.toResponse(savedUser);
     }
 
     public UserResponse updateUser(Long userId, UpdateUserRequest request) {
-        User existingUser = userRepository.findById(userId)
-                .orElseThrow(() -> ApplicationException.entityNotFound(
-                        "User", "id", userId
-                ));
+        User existingUser = getUserEntity(userId);
 
         Long oldDepartmentId = existingUser.getDepartment() != null
                 ? existingUser.getDepartment().getId()
                 : null;
         Long newDepartmentId = oldDepartmentId;
         boolean departmentChanged = false;
+        boolean identitySyncNeeded = false;
 
         if (request.getEmail() != null) {
             String normalizedEmail = normalizeEmail(request.getEmail());
@@ -82,6 +80,7 @@ public class UserService {
             }
 
             existingUser.setEmail(normalizedEmail);
+            identitySyncNeeded = true;
         }
 
         if (request.getPersonnelId() != null) {
@@ -94,14 +93,9 @@ public class UserService {
         }
 
         if (request.getDepartmentId() != null) {
-            Department department = departmentRepository.findById(request.getDepartmentId())
-                    .orElseThrow(() -> ApplicationException.entityNotFound(
-                            "Department", "id", request.getDepartmentId()
-                    ));
-
+            Department department = getDepartment(request.getDepartmentId());
             newDepartmentId = department.getId();
             departmentChanged = !newDepartmentId.equals(oldDepartmentId);
-
             existingUser.setDepartment(department);
         }
 
@@ -111,10 +105,12 @@ public class UserService {
 
         if (request.getGivenName() != null) {
             existingUser.setGivenName(request.getGivenName());
+            identitySyncNeeded = true;
         }
 
         if (request.getFamilyName() != null) {
             existingUser.setFamilyName(request.getFamilyName());
+            identitySyncNeeded = true;
         }
 
         if (request.getJobTitle() != null) {
@@ -125,7 +121,7 @@ public class UserService {
             existingUser.setPreferredLanguage(normalizePreferredLanguage(request.getPreferredLanguage()));
         }
 
-        User updatedUser = userRepository.save(existingUser);
+        User updatedUser = saveWithDuplicateHandling(existingUser);
 
         if (departmentChanged) {
             eventPublisher.publishEvent(
@@ -137,30 +133,19 @@ public class UserService {
             );
         }
 
+        if (identitySyncNeeded) {
+            identityProvisioningService.synchronizeIdentityAccount(updatedUser);
+        }
+
         return userMapper.toResponse(updatedUser);
     }
 
+    @Transactional(readOnly = true)
     public UserResponse getUserById(Long userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> ApplicationException.entityNotFound(
-                        "User", "id", userId
-                ));
-        return userMapper.toResponse(user);
+        return userMapper.toResponse(getUserEntity(userId));
     }
 
-    public List<UserResponse> getAllUsers() {
-        return userRepository.findAll().stream()
-                .map(userMapper::toResponse)
-                .toList();
-    }
-
-    public PageResponse<UserResponse> getUsers(Pageable pageable) {
-        var page = userRepository.findAll(pageable)
-                .map(userMapper::toResponse);
-
-        return PageResponse.from(page);
-    }
-
+    @Transactional(readOnly = true)
     public PageResponse<UserResponse> getUsers(UserFilterRequest filter, Pageable pageable) {
         validatePageable(pageable);
 
@@ -170,35 +155,27 @@ public class UserService {
         return PageResponse.from(page);
     }
 
-    private void validatePageable(Pageable pageable) {
-        if (pageable.getPageSize() > 100) {
-            throw ApplicationException.of(
-                    ErrorCode.VALIDATION_ERROR,
-                    "Page size must not exceed 100"
-            );
-        }
-    }
-
     public UserResponse activateUser(Long userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> ApplicationException.entityNotFound(
-                        "User", "id", userId
-                ));
+        User user = getUserEntity(userId);
 
         user.setActive(true);
-        User updatedUser = userRepository.save(user);
+        User updatedUser = saveWithDuplicateHandling(user);
+
+        identityProvisioningService.activateIdentityAccount(updatedUser);
+
         return userMapper.toResponse(updatedUser);
     }
 
     public UserResponse deactivateUser(Long userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> ApplicationException.entityNotFound(
-                        "User", "id", userId
-                ));
+        User user = getUserEntity(userId);
 
         boolean wasActive = Boolean.TRUE.equals(user.getActive());
         user.setActive(false);
-        User updatedUser = userRepository.save(user);
+
+        User updatedUser = saveWithDuplicateHandling(user);
+
+        identityProvisioningService.deactivateIdentityAccount(updatedUser);
+        identityProvisioningService.terminateIdentitySessions(updatedUser);
 
         if (wasActive) {
             eventPublisher.publishEvent(new UserDeactivatedEvent(updatedUser.getId()));
@@ -207,15 +184,43 @@ public class UserService {
         return userMapper.toResponse(updatedUser);
     }
 
-    public UserResponse changePreferredLanguage(Long userId, String preferredLanguage) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> ApplicationException.entityNotFound(
-                        "User", "id", userId
-                ));
+    private User getUserEntity(Long userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> ApplicationException.entityNotFound("User", "id", userId));
+    }
 
-        user.setPreferredLanguage(normalizePreferredLanguage(preferredLanguage));
-        User updatedUser = userRepository.save(user);
-        return userMapper.toResponse(updatedUser);
+    private Department getDepartment(Long departmentId) {
+        return departmentRepository.findById(departmentId)
+                .orElseThrow(() -> ApplicationException.entityNotFound("Department", "id", departmentId));
+    }
+
+    private void validatePageable(Pageable pageable) {
+        if (pageable.getPageSize() > 100) {
+            throw ApplicationException.of(ErrorCode.VALIDATION_ERROR, "Page size must not exceed 100");
+        }
+    }
+
+    private void validateEmailUniqueness(String email) {
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw ApplicationException.duplicateEntity("User", "email", email);
+        }
+    }
+
+    private void validatePersonnelIdUniqueness(Integer personnelId) {
+        if (userRepository.existsByPersonnelId(personnelId)) {
+            throw ApplicationException.duplicateEntity("User", "personnelId", personnelId);
+        }
+    }
+
+    private User saveWithDuplicateHandling(User user) {
+        try {
+            return userRepository.save(user);
+        } catch (DataIntegrityViolationException e) {
+            throw ApplicationException.of(
+                    ErrorCode.DUPLICATE_ENTITY,
+                    "User violates a uniqueness constraint"
+            );
+        }
     }
 
     private String normalizeEmail(String email) {

@@ -1,5 +1,10 @@
 package com.example.shiftplanningtool.security.auth;
 
+import com.example.shiftplanningtool.exception.ApplicationException;
+import com.example.shiftplanningtool.exception.ErrorCode;
+import com.example.shiftplanningtool.security.identity.CurrentUserProvider;
+import com.example.shiftplanningtool.security.identity.ExternalIdentity;
+import com.example.shiftplanningtool.security.identity.ExternalIdentityResolver;
 import com.example.shiftplanningtool.security.permission.Permission;
 import com.example.shiftplanningtool.user.User;
 import lombok.RequiredArgsConstructor;
@@ -31,5 +36,14 @@ public class AuthorizationService {
 
     public boolean hasPermission(Permission permission) {
         return getCurrentProfile().getPermissions().contains(permission);
+    }
+
+    public void requirePermission(Permission permission) {
+        if (!hasPermission(permission)) {
+            throw ApplicationException.of(
+                    ErrorCode.ACCESS_DENIED,
+                    "Missing required permission: " + permission
+            );
+        }
     }
 }

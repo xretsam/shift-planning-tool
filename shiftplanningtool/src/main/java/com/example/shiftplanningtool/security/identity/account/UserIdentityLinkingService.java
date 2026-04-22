@@ -1,6 +1,6 @@
-package com.example.shiftplanningtool.security.identity;
+package com.example.shiftplanningtool.security.identity.account;
 
-import com.example.shiftplanningtool.security.auth.ExternalIdentity;
+import com.example.shiftplanningtool.security.identity.ExternalIdentity;
 import com.example.shiftplanningtool.user.User;
 
 public interface UserIdentityLinkingService {

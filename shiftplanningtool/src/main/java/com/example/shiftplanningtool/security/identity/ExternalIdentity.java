@@ -1,4 +1,4 @@
-package com.example.shiftplanningtool.security.auth;
+package com.example.shiftplanningtool.security.identity;
 
 public record ExternalIdentity(
         String subject,

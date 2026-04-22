@@ -40,7 +40,8 @@ public enum ErrorCode {
     INVALID_EXTERNAL_IDENTITY(HttpStatus.BAD_REQUEST, "Invalid external identity"),
     USER_NOT_PROVISIONED(HttpStatus.BAD_REQUEST, "User is not provisioned"),
     EXTERNAL_IDENTITY_CONFLICT(HttpStatus.CONFLICT, "External identity conflict"),
-    UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "Unauthenticated");
+    UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "Unauthenticated"),
+    IDENTITY_PROVISIONING_FAILED(HttpStatus.CONFLICT, "Identity provisioning failed");
 
     private final HttpStatus httpStatus;
     private final String defaultMessage;

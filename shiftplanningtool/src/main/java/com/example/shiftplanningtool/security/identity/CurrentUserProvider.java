@@ -1,6 +1,6 @@
-package com.example.shiftplanningtool.security.auth;
+package com.example.shiftplanningtool.security.identity;
 
-import com.example.shiftplanningtool.security.identity.UserIdentityLinkingService;
+import com.example.shiftplanningtool.security.identity.account.UserIdentityLinkingService;
 import com.example.shiftplanningtool.user.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

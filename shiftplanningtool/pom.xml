@@ -90,6 +90,12 @@
             <version>1.21.3</version>
             <scope>test</scope>
         </dependency>
+
+        <dependency>
+            <groupId>org.keycloak</groupId>
+            <artifactId>keycloak-admin-client</artifactId>
+            <version>26.0.5</version>
+        </dependency>
     </dependencies>
 
     <build>

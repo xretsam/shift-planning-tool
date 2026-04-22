@@ -1,9 +1,9 @@
-package com.example.shiftplanningtool.security.provider.keycloak;
+package com.example.shiftplanningtool.security.identity.provider.keycloak;
 
 import com.example.shiftplanningtool.exception.ApplicationException;
 import com.example.shiftplanningtool.exception.ErrorCode;
-import com.example.shiftplanningtool.security.auth.ExternalIdentity;
-import com.example.shiftplanningtool.security.auth.ExternalIdentityResolver;
+import com.example.shiftplanningtool.security.identity.ExternalIdentity;
+import com.example.shiftplanningtool.security.identity.ExternalIdentityResolver;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
