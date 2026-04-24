@@ -4,6 +4,7 @@ import com.example.shiftplanningtool.common.dto.PageResponse;
 import com.example.shiftplanningtool.exception.ApplicationException;
 import com.example.shiftplanningtool.exception.ErrorCode;
 import com.example.shiftplanningtool.notification.dto.NotificationResponse;
+import com.example.shiftplanningtool.security.auth.AuthorizationService;
 import com.example.shiftplanningtool.user.User;
 import com.example.shiftplanningtool.user.UserRepository;
 import jakarta.transaction.Transactional;
@@ -19,6 +20,8 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final NotificationMapper notificationMapper;
     private final UserRepository userRepository;
+    private final AuthorizationService authorizationService;
+    private final NotificationAccessPolicy notificationAccessPolicy;
 
     public NotificationResponse createNotification(
             Long recipientUserId,
@@ -47,28 +50,41 @@ public class NotificationService {
     }
 
     public NotificationResponse getById(Long notificationId) {
+        User actor = authorizationService.getCurrentUser();
+
         Notification notification = notificationRepository.findById(notificationId)
                 .orElseThrow(() -> ApplicationException.entityNotFound(
                         "Notification", "id", notificationId
                 ));
 
+        notificationAccessPolicy.ensureCanAccessNotification(actor, notification);
+
         return notificationMapper.toResponse(notification);
     }
 
     public PageResponse<NotificationResponse> getNotificationsForUser(Long userId, Pageable pageable) {
+        User actor = authorizationService.getCurrentUser();
+
+        notificationAccessPolicy.ensureCanAccessUserNotifications(actor, userId);
+
         validatePageable(pageable);
 
-        var page = notificationRepository.findByRecipientUserIdOrderByCreatedAtDesc(userId, pageable)
+        var page = notificationRepository
+                .findByRecipientUserIdOrderByCreatedAtDesc(userId, pageable)
                 .map(notificationMapper::toResponse);
 
         return PageResponse.from(page);
     }
 
     public NotificationResponse markAsRead(Long notificationId) {
+        User actor = authorizationService.getCurrentUser();
+
         Notification notification = notificationRepository.findById(notificationId)
                 .orElseThrow(() -> ApplicationException.entityNotFound(
                         "Notification", "id", notificationId
                 ));
+
+        notificationAccessPolicy.ensureCanAccessNotification(actor, notification);
 
         notification.markAsRead();
         Notification updated = notificationRepository.save(notification);

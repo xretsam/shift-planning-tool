@@ -3,6 +3,8 @@ package com.example.shiftplanningtool.user.contract;
 import com.example.shiftplanningtool.common.dto.PageResponse;
 import com.example.shiftplanningtool.exception.ApplicationException;
 import com.example.shiftplanningtool.exception.ErrorCode;
+import com.example.shiftplanningtool.security.auth.AuthorizationService;
+import com.example.shiftplanningtool.security.permission.Permission;
 import com.example.shiftplanningtool.user.User;
 import com.example.shiftplanningtool.user.UserRepository;
 import com.example.shiftplanningtool.user.contract.dto.ContractFilterRequest;
@@ -28,14 +30,19 @@ public class ContractService {
     private final UserRepository userRepository;
     private final ContractMapper contractMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final AuthorizationService authorizationService;
+    private final ContractAccessPolicy contractAccessPolicy;
 
     public ContractResponse createContract(CreateContractRequest request) {
+        authorizationService.requirePermission(Permission.USER_EDIT);
+
         validateDateRange(request.getValidFrom(), request.getValidTo());
 
+        User actor = authorizationService.getCurrentUser();
         User user = userRepository.findById(request.getUserId())
-                .orElseThrow(() -> ApplicationException.entityNotFound(
-                        "User", "id", request.getUserId()
-                ));
+                .orElseThrow(() -> ApplicationException.entityNotFound("User", "id", request.getUserId()));
+
+        contractAccessPolicy.ensureCanManageContract(actor, user);
 
         ContractStatus status = request.getStatus() != null ? request.getStatus() : ContractStatus.DRAFT;
 
@@ -61,10 +68,13 @@ public class ContractService {
     }
 
     public ContractResponse updateContract(Long contractId, UpdateContractRequest request) {
+        authorizationService.requirePermission(Permission.USER_EDIT);
+
+        User actor = authorizationService.getCurrentUser();
         Contract existing = contractRepository.findById(contractId)
-                .orElseThrow(() -> ApplicationException.entityNotFound(
-                        "Contract", "id", contractId
-                ));
+                .orElseThrow(() -> ApplicationException.entityNotFound("Contract", "id", contractId));
+
+        contractAccessPolicy.ensureCanManageContract(actor, existing.getUser());
 
         ContractType contractType = request.getContractType() != null
                 ? request.getContractType()
@@ -118,21 +128,27 @@ public class ContractService {
     }
 
     public ContractResponse getContractById(Long contractId) {
+        authorizationService.requirePermission(Permission.USER_VIEW);
+
+        User actor = authorizationService.getCurrentUser();
         Contract contract = contractRepository.findById(contractId)
-                .orElseThrow(() -> ApplicationException.entityNotFound(
-                        "Contract", "id", contractId
-                ));
+                .orElseThrow(() -> ApplicationException.entityNotFound("Contract", "id", contractId));
+
+        contractAccessPolicy.ensureCanViewContract(actor, contract);
+
         return contractMapper.toResponse(contract);
     }
 
-    public PageResponse<ContractResponse> getContracts(
-            ContractFilterRequest filter,
-            Pageable pageable
-    ) {
+    public PageResponse<ContractResponse> getContracts(ContractFilterRequest filter, Pageable pageable) {
+        authorizationService.requirePermission(Permission.USER_VIEW);
+
+        User actor = authorizationService.getCurrentUser();
+        ContractFilterRequest scopedFilter = contractAccessPolicy.applyViewScope(actor, filter);
+
         validatePageable(pageable);
 
         var page = contractRepository.findAll(
-                        ContractSpecifications.withFilters(filter),
+                        ContractSpecifications.withFilters(scopedFilter),
                         pageable
                 )
                 .map(contractMapper::toResponse);
@@ -141,6 +157,14 @@ public class ContractService {
     }
 
     public ContractResponse getActiveContract(Long userId, LocalDate date) {
+        authorizationService.requirePermission(Permission.USER_VIEW);
+
+        User actor = authorizationService.getCurrentUser();
+        User targetUser = userRepository.findById(userId)
+                .orElseThrow(() -> ApplicationException.entityNotFound("User", "id", userId));
+
+        contractAccessPolicy.ensureCanViewUserContract(actor, targetUser);
+
         LocalDate targetDate = date != null ? date : LocalDate.now();
 
         Contract contract = contractRepository
@@ -160,10 +184,13 @@ public class ContractService {
     }
 
     public void deleteContract(Long contractId) {
+        authorizationService.requirePermission(Permission.USER_EDIT);
+
+        User actor = authorizationService.getCurrentUser();
         Contract contract = contractRepository.findById(contractId)
-                .orElseThrow(() -> ApplicationException.entityNotFound(
-                        "Contract", "id", contractId
-                ));
+                .orElseThrow(() -> ApplicationException.entityNotFound("Contract", "id", contractId));
+
+        contractAccessPolicy.ensureCanManageContract(actor, contract.getUser());
 
         Long userId = contract.getUser().getId();
         Long deletedContractId = contract.getId();

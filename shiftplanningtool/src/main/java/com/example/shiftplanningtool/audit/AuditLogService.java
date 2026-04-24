@@ -4,6 +4,8 @@ import com.example.shiftplanningtool.audit.dto.AuditLogResponse;
 import com.example.shiftplanningtool.common.dto.PageResponse;
 import com.example.shiftplanningtool.exception.ApplicationException;
 import com.example.shiftplanningtool.exception.ErrorCode;
+import com.example.shiftplanningtool.security.auth.AuthorizationService;
+import com.example.shiftplanningtool.security.permission.Permission;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -16,6 +18,7 @@ public class AuditLogService {
 
     private final AuditLogRepository auditLogRepository;
     private final AuditLogMapper auditLogMapper;
+    private final AuthorizationService authorizationService;
 
     public void write(
             AuditActionType actionType,
@@ -36,6 +39,8 @@ public class AuditLogService {
     }
 
     public AuditLogResponse getById(Long id) {
+        authorizationService.requirePermission(Permission.AUDIT_LOG_VIEW);
+
         AuditLog auditLog = auditLogRepository.findById(id)
                 .orElseThrow(() -> ApplicationException.entityNotFound("AuditLog", "id", id));
 
@@ -43,6 +48,8 @@ public class AuditLogService {
     }
 
     public PageResponse<AuditLogResponse> getAll(Pageable pageable) {
+        authorizationService.requirePermission(Permission.AUDIT_LOG_VIEW);
+
         validatePageable(pageable);
 
         var page = auditLogRepository.findAll(pageable)

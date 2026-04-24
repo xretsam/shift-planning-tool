@@ -1,8 +1,10 @@
 package com.example.shiftplanningtool.security.permission;
 
 public enum Permission {
+    USER_VIEW_ALL,
     USER_VIEW,
     USER_CREATE,
+    USER_EDIT_ALL,
     USER_EDIT,
     USER_ACTIVATE,
     USER_DEACTIVATE,
@@ -17,6 +19,9 @@ public enum Permission {
     DEPARTMENT_EDIT,
     DEPARTMENT_ASSIGN_MANAGER,
 
+    SHIFT_VIEW_ALL,
+    SHIFT_EDIT_ALL,
+    SHIFT_ASSIGN_ALL,
     SHIFT_VIEW,
     SHIFT_ASSIGN,
     SHIFT_EDIT,

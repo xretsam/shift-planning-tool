@@ -5,7 +5,9 @@ import com.example.shiftplanningtool.department.Department;
 import com.example.shiftplanningtool.department.DepartmentRepository;
 import com.example.shiftplanningtool.exception.ApplicationException;
 import com.example.shiftplanningtool.exception.ErrorCode;
+import com.example.shiftplanningtool.security.auth.AuthorizationService;
 import com.example.shiftplanningtool.security.identity.provisioning.service.IdentityProvisioningService;
+import com.example.shiftplanningtool.security.permission.Permission;
 import com.example.shiftplanningtool.user.User;
 import com.example.shiftplanningtool.user.UserMapper;
 import com.example.shiftplanningtool.user.UserRepository;
@@ -33,14 +35,20 @@ public class UserManagementService {
     private final UserMapper userMapper;
     private final ApplicationEventPublisher eventPublisher;
     private final IdentityProvisioningService identityProvisioningService;
+    private final AuthorizationService authorizationService;
+    private final UserManagementAccessPolicy userManagementAccessPolicy;
 
     public UserResponse createUser(CreateUserRequest request) {
+        authorizationService.requirePermission(Permission.USER_CREATE);
+
+        User actor = authorizationService.getCurrentUser();
         String normalizedEmail = normalizeEmail(request.getEmail());
 
         validateEmailUniqueness(normalizedEmail);
         validatePersonnelIdUniqueness(request.getPersonnelId());
 
         Department department = getDepartment(request.getDepartmentId());
+        userManagementAccessPolicy.ensureCanCreateUser(actor, department);
 
         User user = User.builder()
                 .fullName(request.getFullName())
@@ -62,7 +70,12 @@ public class UserManagementService {
     }
 
     public UserResponse updateUser(Long userId, UpdateUserRequest request) {
+        authorizationService.requirePermission(Permission.USER_EDIT);
+
+        User actor = authorizationService.getCurrentUser();
         User existingUser = getUserEntity(userId);
+
+        userManagementAccessPolicy.ensureCanUpdateUser(actor, existingUser, request);
 
         Long oldDepartmentId = existingUser.getDepartment() != null
                 ? existingUser.getDepartment().getId()
@@ -142,21 +155,38 @@ public class UserManagementService {
 
     @Transactional(readOnly = true)
     public UserResponse getUserById(Long userId) {
-        return userMapper.toResponse(getUserEntity(userId));
+        authorizationService.requirePermission(Permission.USER_VIEW);
+
+        User actor = authorizationService.getCurrentUser();
+        User target = getUserEntity(userId);
+
+        userManagementAccessPolicy.ensureCanViewUser(actor, target);
+
+        return userMapper.toResponse(target);
     }
 
     @Transactional(readOnly = true)
     public PageResponse<UserResponse> getUsers(UserFilterRequest filter, Pageable pageable) {
+        authorizationService.requirePermission(Permission.USER_VIEW);
+
+        User actor = authorizationService.getCurrentUser();
+        UserFilterRequest scopedFilter = userManagementAccessPolicy.applyViewScope(actor, filter);
+
         validatePageable(pageable);
 
-        var page = userRepository.findAll(UserSpecifications.withFilters(filter), pageable)
+        var page = userRepository.findAll(UserSpecifications.withFilters(scopedFilter), pageable)
                 .map(userMapper::toResponse);
 
         return PageResponse.from(page);
     }
 
     public UserResponse activateUser(Long userId) {
+        authorizationService.requirePermission(Permission.USER_ACTIVATE);
+
+        User actor = authorizationService.getCurrentUser();
         User user = getUserEntity(userId);
+
+        userManagementAccessPolicy.ensureCanActivateUser(actor, user);
 
         user.setActive(true);
         User updatedUser = saveWithDuplicateHandling(user);
@@ -167,7 +197,12 @@ public class UserManagementService {
     }
 
     public UserResponse deactivateUser(Long userId) {
+        authorizationService.requirePermission(Permission.USER_DEACTIVATE);
+
+        User actor = authorizationService.getCurrentUser();
         User user = getUserEntity(userId);
+
+        userManagementAccessPolicy.ensureCanDeactivateUser(actor, user);
 
         boolean wasActive = Boolean.TRUE.equals(user.getActive());
         user.setActive(false);

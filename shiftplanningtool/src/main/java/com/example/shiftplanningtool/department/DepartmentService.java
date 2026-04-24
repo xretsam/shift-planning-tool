@@ -7,6 +7,8 @@ import com.example.shiftplanningtool.department.dto.DepartmentResponse;
 import com.example.shiftplanningtool.department.dto.UpdateDepartmentRequest;
 import com.example.shiftplanningtool.exception.ApplicationException;
 import com.example.shiftplanningtool.exception.ErrorCode;
+import com.example.shiftplanningtool.security.auth.AuthorizationService;
+import com.example.shiftplanningtool.security.permission.Permission;
 import com.example.shiftplanningtool.user.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -21,8 +23,11 @@ public class DepartmentService {
     private final DepartmentRepository departmentRepository;
     private final DepartmentMapper departmentMapper;
     private final UserRepository userRepository;
+    private final AuthorizationService authorizationService;
 
     public DepartmentResponse createDepartment(CreateDepartmentRequest request) {
+        authorizationService.requirePermission(Permission.DEPARTMENT_EDIT);
+
         String normalizedName = normalizeName(request.getName());
 
         if (departmentRepository.existsByNameIgnoreCase(normalizedName)) {
@@ -38,6 +43,8 @@ public class DepartmentService {
     }
 
     public DepartmentResponse updateDepartment(Long departmentId, UpdateDepartmentRequest request) {
+        authorizationService.requirePermission(Permission.DEPARTMENT_EDIT);
+
         Department existingDepartment = departmentRepository.findById(departmentId)
                 .orElseThrow(() -> ApplicationException.entityNotFound("Department", "id", departmentId));
 
@@ -57,6 +64,8 @@ public class DepartmentService {
     }
 
     public DepartmentResponse getDepartmentById(Long departmentId) {
+        authorizationService.requirePermission(Permission.DEPARTMENT_VIEW);
+
         Department department = departmentRepository.findById(departmentId)
                 .orElseThrow(() -> ApplicationException.entityNotFound("Department", "id", departmentId));
         return departmentMapper.toResponse(department);
@@ -66,6 +75,8 @@ public class DepartmentService {
             DepartmentFilterRequest filter,
             Pageable pageable
     ) {
+        authorizationService.requirePermission(Permission.DEPARTMENT_VIEW);
+
         validatePageable(pageable);
 
         var page = departmentRepository.findAll(
@@ -78,6 +89,8 @@ public class DepartmentService {
     }
 
     public void deleteDepartment(Long departmentId) {
+        authorizationService.requirePermission(Permission.DEPARTMENT_EDIT);
+
         Department department = departmentRepository.findById(departmentId)
                 .orElseThrow(() -> ApplicationException.entityNotFound("Department", "id", departmentId));
 

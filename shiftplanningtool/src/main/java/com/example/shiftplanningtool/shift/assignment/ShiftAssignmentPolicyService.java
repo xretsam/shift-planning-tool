@@ -30,16 +30,9 @@ public class ShiftAssignmentPolicyService {
         validateNoOverlap(user, shift);
     }
 
-    public void validateCanDecline(ShiftAssignment assignment, Long actingUserId) {
+    public void validateCanDecline(ShiftAssignment assignment) {
         if (assignment.getStatus() != ShiftAssignmentStatus.ASSIGNED) {
             throw ApplicationException.of(ErrorCode.SHIFT_ASSIGNMENT_ALREADY_PROCESSED);
-        }
-
-        if (!assignment.getAssignedUser().getId().equals(actingUserId)) {
-            throw ApplicationException.of(
-                    ErrorCode.ACCESS_DENIED,
-                    "Only assigned user can decline this assignment"
-            );
         }
 
         if (!assignment.getShift().getStartDateTime().isAfter(LocalDateTime.now(clock))) {

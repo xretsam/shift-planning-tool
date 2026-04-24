@@ -4,6 +4,7 @@ import com.example.shiftplanningtool.common.dto.PageResponse;
 import com.example.shiftplanningtool.exception.ApplicationException;
 import com.example.shiftplanningtool.exception.ErrorCode;
 import com.example.shiftplanningtool.security.auth.AuthorizationService;
+import com.example.shiftplanningtool.security.permission.Permission;
 import com.example.shiftplanningtool.shift.Shift;
 import com.example.shiftplanningtool.shift.ShiftRepository;
 import com.example.shiftplanningtool.shift.ShiftStatusManager;
@@ -29,6 +30,7 @@ public class ShiftAssignmentService {
     private final ShiftAssignmentRepository shiftAssignmentRepository;
     private final ShiftAssignmentMapper shiftAssignmentMapper;
     private final ShiftAssignmentPolicyService shiftAssignmentPolicyService;
+    private final ShiftAssignmentAccessPolicy shiftAssignmentAccessPolicy;
     private final ShiftRepository shiftRepository;
     private final UserRepository userRepository;
     private final ShiftStatusManager shiftStatusManager;
@@ -36,6 +38,8 @@ public class ShiftAssignmentService {
     private final ApplicationEventPublisher eventPublisher;
 
     public ShiftAssignmentResponse createAssignment(CreateShiftAssignmentRequest request) {
+        authorizationService.requirePermission(Permission.SHIFT_ASSIGN);
+
         Shift shift = shiftRepository.findById(request.getShiftId())
                 .orElseThrow(() -> ApplicationException.entityNotFound("Shift", "id", request.getShiftId()));
 
@@ -43,6 +47,12 @@ public class ShiftAssignmentService {
                 .orElseThrow(() -> ApplicationException.entityNotFound("User", "id", request.getAssignedUserId()));
 
         User assignedBy = authorizationService.getCurrentUser();
+
+        shiftAssignmentAccessPolicy.ensureCanCreateAssignment(
+                assignedBy,
+                assignedUser,
+                shift
+        );
 
         shiftAssignmentPolicyService.validateCanAssign(shift, assignedUser);
 
@@ -64,8 +74,14 @@ public class ShiftAssignmentService {
     }
 
     public ShiftAssignmentResponse getAssignmentById(Long assignmentId) {
+        authorizationService.requirePermission(Permission.SHIFT_VIEW);
+
+        User actor = authorizationService.getCurrentUser();
+
         ShiftAssignment assignment = shiftAssignmentRepository.findById(assignmentId)
                 .orElseThrow(() -> ApplicationException.entityNotFound("ShiftAssignment", "id", assignmentId));
+
+        shiftAssignmentAccessPolicy.ensureCanViewAssignment(actor, assignment);
 
         return shiftAssignmentMapper.toResponse(assignment);
     }
@@ -74,10 +90,15 @@ public class ShiftAssignmentService {
             ShiftAssignmentFilterRequest filter,
             Pageable pageable
     ) {
+        authorizationService.requirePermission(Permission.SHIFT_VIEW);
+
+        User actor = authorizationService.getCurrentUser();
+        ShiftAssignmentFilterRequest scopedFilter = shiftAssignmentAccessPolicy.applyViewScope(actor, filter);
+
         validatePageable(pageable);
 
         var page = shiftAssignmentRepository.findAll(
-                        ShiftAssignmentSpecifications.withFilters(filter),
+                        ShiftAssignmentSpecifications.withFilters(scopedFilter),
                         pageable
                 )
                 .map(shiftAssignmentMapper::toResponse);
@@ -86,12 +107,13 @@ public class ShiftAssignmentService {
     }
 
     public ShiftAssignmentResponse declineAssignment(Long assignmentId) {
+        User actor = authorizationService.getCurrentUser();
+
         ShiftAssignment assignment = shiftAssignmentRepository.findById(assignmentId)
                 .orElseThrow(() -> ApplicationException.entityNotFound("ShiftAssignment", "id", assignmentId));
 
-        Long actingUserId = authorizationService.getCurrentUser().getId();
-
-        shiftAssignmentPolicyService.validateCanDecline(assignment, actingUserId);
+        shiftAssignmentAccessPolicy.ensureCanDeclineAssignment(actor, assignment);
+        shiftAssignmentPolicyService.validateCanDecline(assignment);
 
         assignment.decline();
         ShiftAssignment updated = shiftAssignmentRepository.save(assignment);
@@ -110,9 +132,14 @@ public class ShiftAssignmentService {
     }
 
     public ShiftAssignmentResponse cancelAssignment(Long assignmentId) {
+        authorizationService.requirePermission(Permission.SHIFT_ASSIGN);
+
+        User actor = authorizationService.getCurrentUser();
+
         ShiftAssignment assignment = shiftAssignmentRepository.findById(assignmentId)
                 .orElseThrow(() -> ApplicationException.entityNotFound("ShiftAssignment", "id", assignmentId));
 
+        shiftAssignmentAccessPolicy.ensureCanCancelAssignment(actor, assignment);
         shiftAssignmentPolicyService.validateCanCancel(assignment);
 
         assignment.cancel();

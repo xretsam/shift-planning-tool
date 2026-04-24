@@ -5,10 +5,13 @@ import com.example.shiftplanningtool.department.Department;
 import com.example.shiftplanningtool.department.DepartmentRepository;
 import com.example.shiftplanningtool.exception.ApplicationException;
 import com.example.shiftplanningtool.exception.ErrorCode;
+import com.example.shiftplanningtool.security.auth.AuthorizationService;
+import com.example.shiftplanningtool.security.permission.Permission;
 import com.example.shiftplanningtool.shift.type.dto.CreateShiftTypeRequest;
 import com.example.shiftplanningtool.shift.type.dto.ShiftTypeFilterRequest;
 import com.example.shiftplanningtool.shift.type.dto.ShiftTypeResponse;
 import com.example.shiftplanningtool.shift.type.dto.UpdateShiftTypeRequest;
+import com.example.shiftplanningtool.user.User;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -22,12 +25,20 @@ public class ShiftTypeService {
     private final ShiftTypeRepository shiftTypeRepository;
     private final DepartmentRepository departmentRepository;
     private final ShiftTypeMapper shiftTypeMapper;
+    private final AuthorizationService authorizationService;
+    private final ShiftTypeAccessPolicy shiftTypeAccessPolicy;
 
     public ShiftTypeResponse createShiftType(CreateShiftTypeRequest request) {
+        authorizationService.requirePermission(Permission.SHIFT_EDIT);
+
+        User actor = authorizationService.getCurrentUser();
+
         Department department = departmentRepository.findById(request.getDepartmentId())
                 .orElseThrow(() -> ApplicationException.entityNotFound(
                         "Department", "id", request.getDepartmentId()
                 ));
+
+        shiftTypeAccessPolicy.ensureCanCreateShiftType(actor, department);
 
         String normalizedName = normalizeName(request.getName());
 
@@ -56,10 +67,16 @@ public class ShiftTypeService {
     }
 
     public ShiftTypeResponse updateShiftType(Long shiftTypeId, UpdateShiftTypeRequest request) {
+        authorizationService.requirePermission(Permission.SHIFT_EDIT);
+
+        User actor = authorizationService.getCurrentUser();
+
         ShiftType existing = shiftTypeRepository.findById(shiftTypeId)
                 .orElseThrow(() -> ApplicationException.entityNotFound(
                         "ShiftType", "id", shiftTypeId
                 ));
+
+        shiftTypeAccessPolicy.ensureCanEditShiftType(actor, existing);
 
         Department targetDepartment = existing.getDepartment();
 //        if (request.getDepartmentId() != null) {
@@ -109,10 +126,16 @@ public class ShiftTypeService {
 
     @Transactional
     public ShiftTypeResponse getShiftTypeById(Long shiftTypeId) {
+        authorizationService.requirePermission(Permission.SHIFT_VIEW);
+
+        User actor = authorizationService.getCurrentUser();
+
         ShiftType shiftType = shiftTypeRepository.findById(shiftTypeId)
                 .orElseThrow(() -> ApplicationException.entityNotFound(
                         "ShiftType", "id", shiftTypeId
                 ));
+
+        shiftTypeAccessPolicy.ensureCanViewShiftType(actor, shiftType);
         return shiftTypeMapper.toResponse(shiftType);
     }
 
@@ -121,10 +144,15 @@ public class ShiftTypeService {
             ShiftTypeFilterRequest filter,
             Pageable pageable
     ) {
+        authorizationService.requirePermission(Permission.SHIFT_VIEW);
+
+        User actor = authorizationService.getCurrentUser();
+        ShiftTypeFilterRequest scopedFilter = shiftTypeAccessPolicy.applyViewScope(actor, filter);
+
         validatePageable(pageable);
 
         var page = shiftTypeRepository.findAll(
-                        ShiftTypeSpecifications.withFilters(filter),
+                        ShiftTypeSpecifications.withFilters(scopedFilter),
                         pageable
                 )
                 .map(shiftTypeMapper::toResponse);
@@ -133,30 +161,48 @@ public class ShiftTypeService {
     }
 
     public ShiftTypeResponse activateShiftType(Long shiftTypeId) {
+        authorizationService.requirePermission(Permission.SHIFT_EDIT);
+
+        User actor = authorizationService.getCurrentUser();
+
         ShiftType shiftType = shiftTypeRepository.findById(shiftTypeId)
                 .orElseThrow(() -> ApplicationException.entityNotFound(
                         "ShiftType", "id", shiftTypeId
                 ));
+
+        shiftTypeAccessPolicy.ensureCanEditShiftType(actor, shiftType);
 
         shiftType.setActive(true);
         return shiftTypeMapper.toResponse(shiftTypeRepository.save(shiftType));
     }
 
     public ShiftTypeResponse deactivateShiftType(Long shiftTypeId) {
+        authorizationService.requirePermission(Permission.SHIFT_EDIT);
+
+        User actor = authorizationService.getCurrentUser();
+
         ShiftType shiftType = shiftTypeRepository.findById(shiftTypeId)
                 .orElseThrow(() -> ApplicationException.entityNotFound(
                         "ShiftType", "id", shiftTypeId
                 ));
+
+        shiftTypeAccessPolicy.ensureCanEditShiftType(actor, shiftType);
 
         shiftType.setActive(false);
         return shiftTypeMapper.toResponse(shiftTypeRepository.save(shiftType));
     }
 
     public void deleteShiftType(Long shiftTypeId) {
+        authorizationService.requirePermission(Permission.SHIFT_EDIT);
+
+        User actor = authorizationService.getCurrentUser();
+
         ShiftType shiftType = shiftTypeRepository.findById(shiftTypeId)
                 .orElseThrow(() -> ApplicationException.entityNotFound(
                         "ShiftType", "id", shiftTypeId
                 ));
+
+        shiftTypeAccessPolicy.ensureCanEditShiftType(actor, shiftType);
 
         shiftTypeRepository.delete(shiftType);
     }
