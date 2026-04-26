@@ -19,7 +19,7 @@ import java.util.Optional;
 
 @Slf4j
 @Component
-@Profile("!test")
+@Profile("!dev-stub-idp & !test")
 @RequiredArgsConstructor
 public class KeycloakProvisioningAdapter implements IdentityProviderProvisioningPort {
 
