@@ -8,7 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Component
-@Profile({"dev-stub-idp", "test"})
+@Profile({"stub-idp", "test"})
 public class StubIdentityProviderProvisioningAdapter implements IdentityProviderProvisioningPort {
 
     @Override

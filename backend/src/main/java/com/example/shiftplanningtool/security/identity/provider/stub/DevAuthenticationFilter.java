@@ -12,7 +12,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 
 @Component
-@Profile("dev-stub-idp")
+@Profile("stub-idp")
 public class DevAuthenticationFilter extends OncePerRequestFilter {
 
     @Override

@@ -12,7 +12,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
-@Profile("dev-stub-idp")
+@Profile("stub-idp")
 @EnableWebSecurity
 @RequiredArgsConstructor
 public class DevStubSecurityConfig {

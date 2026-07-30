@@ -9,7 +9,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
-@Profile("!dev-stub-idp & !test")
+@Profile("keycloak-idp")
 @EnableMethodSecurity
 public class SecurityConfig {
 

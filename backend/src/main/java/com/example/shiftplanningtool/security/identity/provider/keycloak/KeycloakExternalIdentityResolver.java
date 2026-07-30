@@ -10,7 +10,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 
-@Profile("!dev-stub-idp & !test")
+@Profile("keycloak-idp")
 @Component
 public class KeycloakExternalIdentityResolver implements ExternalIdentityResolver {
 

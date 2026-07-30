@@ -22,6 +22,7 @@ public class IdentityProvisioningServiceImpl implements IdentityProvisioningServ
 
     private final IdentityProviderProvisioningPort identityProviderProvisioningPort;
     private final UserIdentityAccountRepository userIdentityAccountRepository;
+    private final IdentityProvisioningProperties provisioningProperties;
 
     @Override
     @Transactional
@@ -41,7 +42,7 @@ public class IdentityProvisioningServiceImpl implements IdentityProvisioningServ
                                     user.getGivenName(),
                                     user.getFamilyName(),
                                     Boolean.TRUE.equals(user.getActive()),
-                                    true
+                                    provisioningProperties.createOnboarding()
                             )
                     );
 
