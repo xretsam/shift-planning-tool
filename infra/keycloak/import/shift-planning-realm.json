@@ -49,6 +49,7 @@
         "post.logout.redirect.uris": "http://localhost:5173/*"
       },
       "defaultClientScopes": [
+        "basic",
         "profile",
         "email",
         "roles",
@@ -67,6 +68,7 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": true,
       "defaultClientScopes": [
+        "basic",
         "profile",
         "email",
         "roles",
