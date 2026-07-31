@@ -1,4 +1,4 @@
-# Local backend development
+# Development guide
 
 ## Profiles
 
@@ -8,6 +8,7 @@
 Copy the example configuration:
 
 ```bash
+cd backend
 cp .env.example .env
 ```
 
