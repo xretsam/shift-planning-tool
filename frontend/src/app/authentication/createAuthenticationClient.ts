@@ -1,0 +1,80 @@
+import type {
+  AuthenticationClient,
+  AuthenticationMode,
+} from './AuthenticationClient';
+
+import {
+  KeycloakAuthenticationClient,
+} from './keycloak/KeycloakAuthenticationClient';
+
+import {
+  StubAuthenticationClient,
+} from './stub/StubAuthenticationClient';
+
+function requireEnvironmentValue(
+  name: string,
+  value: string | undefined,
+): string {
+  const normalized = value?.trim();
+
+  if (!normalized) {
+    throw new Error(
+      `Required environment variable ${name} is missing`,
+    );
+  }
+
+  return normalized;
+}
+
+export function createAuthenticationClient():
+  AuthenticationClient {
+
+  const mode =
+    requireEnvironmentValue(
+      'VITE_AUTH_MODE',
+      import.meta.env.VITE_AUTH_MODE,
+    ) as AuthenticationMode;
+
+  switch (mode) {
+    case 'keycloak':
+      return new KeycloakAuthenticationClient({
+        url: requireEnvironmentValue(
+          'VITE_KEYCLOAK_URL',
+          import.meta.env.VITE_KEYCLOAK_URL,
+        ),
+        realm: requireEnvironmentValue(
+          'VITE_KEYCLOAK_REALM',
+          import.meta.env.VITE_KEYCLOAK_REALM,
+        ),
+        clientId: requireEnvironmentValue(
+          'VITE_KEYCLOAK_CLIENT_ID',
+          import.meta.env.VITE_KEYCLOAK_CLIENT_ID,
+        ),
+      });
+
+    case 'stub':
+      if (import.meta.env.PROD) {
+        throw new Error(
+          'Stub authentication cannot be enabled in production',
+        );
+      }
+
+      return new StubAuthenticationClient({
+        subject: requireEnvironmentValue(
+          'VITE_STUB_SUBJECT',
+          import.meta.env.VITE_STUB_SUBJECT,
+        ),
+        email: requireEnvironmentValue(
+          'VITE_STUB_EMAIL',
+          import.meta.env.VITE_STUB_EMAIL,
+        ),
+        username:
+          import.meta.env.VITE_STUB_USERNAME,
+      });
+
+    default:
+      throw new Error(
+        `Unsupported authentication mode: ${mode}`,
+      );
+  }
+}
