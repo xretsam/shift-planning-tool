@@ -1,0 +1,266 @@
+# Frontend Implementation Plan
+
+The initial frontend will provide a management workspace for manual shift planning
+and an employee workspace for viewing assignments and contracts. This plan covers
+the existing backend capabilities and the integration work needed to make them
+usable through the React application.
+
+All unchecked items below are planned work. Existing infrastructure is described
+separately from completed user workflows. Automatic scheduling, leave requests,
+shift swaps, attendance, and payroll are outside this scope; see
+[FUTURE_EXTENSIONS.md](FUTURE_EXTENSIONS.md).
+
+## Existing Frontend Foundation
+
+The application uses React, TypeScript, and Vite. It already contains:
+
+- Authentication clients for Keycloak and the development stub, an authentication
+  context, token refresh logic, and login and callback pages.
+- Protected routing, a responsive application shell, working navigation, an overview,
+  planned-section screens, and a fallback 404 page.
+- A generic API client with authentication headers, GET/POST/PATCH/PUT helpers,
+  structured backend errors, and an API context.
+- Generated OpenAPI TypeScript definitions.
+- A configured TanStack Query client connected to the application providers.
+- Installed React Hook Form and Zod dependencies for future forms and validation.
+- Shared buttons, form fields, cards, badges, alerts, dialogs, tables, pagination,
+  page headers, and empty states, with active global styling and design tokens.
+
+All planned sections have registered routes and styled placeholders. `/` opens the
+workspace overview. The admin data workspace loads and updates backend records
+and is restricted to active accounts with the backend `SYSTEM_ADMIN` role.
+Dedicated feature pages and general permission-based navigation remain planned. See
+[frontend/README.md](frontend/README.md) for component usage and organization.
+
+## Access and Navigation
+
+The backend seeds system administrator, department head, and employee roles, and
+supports custom roles. Navigation and actions should reflect effective permissions,
+department scope, record ownership, and record state. The backend remains responsible
+for enforcing authorization.
+
+- [x] Build a responsive application layout with working navigation, current-user
+  information, and logout.
+- [x] Register routes for the planned screens.
+- [ ] Register relevant feature detail views.
+- [ ] Provide a management entry point and a personal schedule entry point according
+  to the user's access.
+- [ ] Hide or disable unavailable actions and handle denied access to direct URLs.
+- [x] Preserve the requested internal destination through authentication.
+
+## Account and Session
+
+- [ ] Verify login, callback navigation, logout, and session refresh against Keycloak.
+- [x] Keep the development stub usable for local development.
+- [x] Load the application user from `GET /api/users/me` after authentication.
+- [ ] Show profile information, department, and assigned roles.
+- [ ] Allow changing preferred language through `PATCH /api/users/me/language`.
+  Persisting this preference is separate from deciding supported UI translations.
+- [ ] Handle expired sessions, failed authentication, inactive users, and identities
+  that have no provisioned application account.
+- [ ] Clear user-specific cached data when the session changes or ends.
+
+## Admin Data Workspace
+
+The admin workspace provides backend record inspection and maintenance while the
+dedicated business pages are being developed. It uses application roles returned
+by the backend and works with the same identity-provider adapter boundary as the
+rest of the frontend.
+
+- [x] Restrict the navigation entry and direct route to active `SYSTEM_ADMIN` users.
+- [x] List all nine resources with pagination, supported filters, refresh, and details.
+- [x] Edit departments, employees, contracts, shift types, shifts, and custom roles
+  through validated forms and existing backend update endpoints.
+- [x] Support confirmed account activation/deactivation, shift publication/cancellation,
+  assignment cancellation, and notification read status.
+- [x] Keep built-in roles and audit entries read-only and show backend validation and
+  conflict errors within the dialog.
+- [x] Run a seeded stub backend with an isolated database volume and a development
+  API proxy; verify backend administrator resolution through Keycloak as well.
+
+Creation, deletion, role assignment, and scheduling workflows remain part of the
+dedicated feature screens below. Production administrators can use these edit forms;
+raw JSON writing and direct database modification are not exposed.
+
+## Departments
+
+API: `/api/departments`.
+
+- [ ] Display a paginated list with name search.
+- [ ] Create and rename departments.
+- [ ] Delete departments with confirmation and display backend dependency errors,
+  including departments that still contain employees.
+- [ ] Make department selection available in relevant management forms and filters.
+
+## Employees
+
+API: `/api/users` and `/api/users/{userId}/roles/{roleId}`.
+
+- [ ] Display a paginated employee directory with supported filters: name, email,
+  personnel ID, department, role, active status, and preferred language.
+- [ ] Create and edit employee details, including names, email, personnel ID,
+  job title, department, and preferred language.
+- [ ] Activate and deactivate employees with appropriate confirmation.
+- [ ] Provide an employee detail screen containing profile information, contracts,
+  assignments, and roles.
+- [ ] Assign and remove roles within the acting user's permitted role levels.
+- [ ] Restrict department changes and editable fields according to backend policies.
+- [ ] Explain that changes to employee status or department can affect future
+  assignments, and refresh affected planning data after saving.
+
+## Contracts
+
+API: `/api/contracts`, including `/api/contracts/active`.
+
+- [ ] Display paginated contracts with employee, status, and contract-type filters.
+- [ ] Show contract history and the active contract for an employee and selected date.
+- [ ] Create, edit, and delete contracts.
+- [ ] Support full-time, part-time, temporary, and intern contracts; weekly days and
+  hours; validity dates; and draft, active, expired, and terminated statuses.
+- [ ] Validate date ranges and show errors for overlapping active contracts.
+- [ ] Refresh affected assignments after contract changes, since eligibility changes
+  can automatically cancel future assignments.
+
+## Shift Types
+
+API: `/api/shift-types`.
+
+- [ ] Display paginated department-specific shift types with name and active filters.
+- [ ] Create and edit name, description, color, start time, and duration.
+- [ ] Activate, deactivate, and delete types where permitted.
+- [ ] Offer active types from the selected department when creating shifts.
+- [ ] Display backend dependency errors when a type cannot be deleted.
+
+## Shift Planning
+
+API: `/api/shifts`, including publish and cancel operations.
+
+- [ ] Provide a calendar and a list view with date-range, department, shift-type,
+  and status filters.
+- [ ] Show shift timing, notes, required workers, and draft, open, filled, or
+  cancelled status. Handle shifts that end on the following day.
+- [ ] Create draft shifts and edit fields permitted by the backend.
+- [ ] Publish drafts, cancel future shifts, and delete eligible drafts.
+- [ ] Show assigned staffing and remaining capacity using assignment data.
+- [ ] Explain invalid actions before submission where the necessary data is known,
+  and display backend errors if the state has changed.
+- [ ] Fetch all necessary pages for a calendar range so shifts are not omitted.
+
+Shift type changes are limited to drafts without assignment history. Date changes
+are blocked once assignment history exists, staffing cannot be reduced below the
+active assignment count, and started shifts cannot be edited. Deletion is limited
+to future drafts without assignment history.
+
+## Assignment Management
+
+API: `/api/shift-assignments`.
+
+- [ ] Show assignments within shift details, including employee, assigning user,
+  and assigned, declined, or cancelled status.
+- [ ] Assign employees to future open shifts and cancel assignments where permitted.
+- [ ] Provide a filtered, paginated assignment view by shift, employee, department,
+  date range, and status.
+- [ ] Display eligibility and conflict errors for inactive employees, department
+  mismatch, missing active contracts, duplicate assignments, overlaps, and capacity.
+- [ ] Refresh shifts and assignments together after changes; the backend recalculates
+  open or filled status from active staffing.
+
+Assignment eligibility requires an active employee in the shift's department with
+an active contract covering the shift date. Backend validation must decide whether
+an assignment succeeds even when the interface has already checked eligibility.
+
+## Employee Workspace
+
+- [ ] Provide a personal schedule as a calendar and a paginated list.
+- [ ] Show assignment details, shift timing, department, and assignment status.
+- [ ] Allow employees to decline their own active assignments before the shift starts.
+- [ ] Provide read-only access to personal contract history and active contract details.
+- [ ] Link to profile preferences and notifications.
+
+## Roles and Permissions
+
+API: `/api/roles` and user role-assignment operations.
+
+- [ ] List roles with descriptions, permissions, management levels, and assignment
+  thresholds.
+- [ ] Create, edit, and delete custom roles within the acting user's authority.
+- [ ] Show built-in system-managed roles as protected from editing and deletion.
+- [ ] Prevent unsupported permission grants and role-level changes in forms, while
+  handling backend authorization errors.
+
+## Notifications
+
+API: `/api/notifications` with the current application user's ID.
+
+- [ ] Display paginated personal notifications with title, message, timestamp, and
+  read status.
+- [ ] Mark individual notifications as read.
+- [ ] Open the related shift or assignment when access permits.
+- [ ] Refresh notifications after relevant actions or through periodic refetching.
+  Live delivery and a dedicated unread-count endpoint are not part of the current API.
+
+## Audit History
+
+API: `/api/audit-logs`.
+
+- [ ] Provide a paginated activity log for users with `AUDIT_LOG_VIEW` permission.
+- [ ] Show action, entity, entity ID, actor, message, and timestamp.
+- [ ] Provide an individual log-entry view and links to related records where possible.
+
+## Shared Implementation Work
+
+- [x] Connect TanStack Query to the application provider tree.
+- [ ] Add feature query and mutation hooks with appropriate cache invalidation.
+- [ ] Extend API helpers for PUT, PATCH, DELETE, pagination, and filters.
+- [ ] Preserve HTTP status, backend error codes, and field validation errors so the
+  interface can distinguish form errors, conflicts, and access failures.
+- [x] Build reusable form controls, tables, dialogs, pagination, and status indicators.
+- [ ] Add loading, empty, error, retry, and mutation-pending states.
+- [ ] Use React Hook Form and Zod for forms, and generated API types for payloads
+  and responses. Regenerate API definitions when backend contracts change.
+- [ ] Keep shareable filters, pagination, and calendar dates in URL parameters.
+- [ ] Support keyboard navigation, accessible labels, and usable layouts on smaller
+  screens.
+- [ ] Add meaningful tests for authorization behavior and critical planning workflows.
+
+Keep application setup in `app/`, route composition in `pages/`, business code in
+`features/`, and reusable infrastructure in `shared/`. Feature-specific API calls,
+query hooks, components, and form schemas should live with their feature.
+
+## Backend Integration Dependencies
+
+- [ ] Establish how the frontend receives effective permissions and role-assignment
+  thresholds. `/api/users/me` currently provides role names without these values;
+  extending the response would simplify consistent access controls.
+- [ ] Enforce department scope in contract listing. The current
+  `ContractAccessPolicy.applyViewScope` preserves filters without applying department
+  restrictions; filtering in the frontend alone cannot enforce access.
+- [ ] Agree on scheduling timezone semantics. Shift timestamps have no offset while
+  scheduling checks use a UTC clock, so browser conversion must follow an explicit
+  convention.
+- [ ] Verify browser API access through backend CORS configuration or a development
+  proxy, and configure authentication and API settings for production builds.
+
+## Development Order
+
+1. Complete layout, routing, session and profile loading, access controls, API error
+   handling, and shared components. Resolve integration dependencies as needed.
+2. Implement departments, employees, contracts, and shift types.
+3. Implement shift planning, shift lifecycle actions, and assignment management.
+4. Complete the employee workspace, notifications, custom role management, and audit
+   history. Basic employee role assignment belongs with employee management.
+5. Verify complete workflows against the backend using administrator, department-head,
+   and employee accounts, including failures and direct navigation.
+
+## Completion Criteria
+
+The initial frontend is complete when authorized users can maintain reference data,
+create and publish shifts, assign eligible employees, and handle cancellations or
+declines through the interface. Employees must be able to view their schedules,
+contracts, and notifications. Role administration and audit history must work for
+authorized users, and changes must refresh affected views without stale staffing
+or assignment state.
+
+Build and lint checks should pass, critical integration workflows should be tested,
+and runtime configuration should support both local development and the intended
+deployment environment.

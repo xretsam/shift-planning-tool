@@ -1,0 +1,19 @@
+# Use with compose.dev.yml and target the backend service. This keeps stub identity
+# bindings separate from Keycloak data and does not require Keycloak containers.
+services:
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: dev-stub-idp
+      APP_INIT_DEV_DATA_ENABLED: "true"
+      APP_INIT_SYSTEM_ADMIN_ENABLED: "true"
+      APP_INIT_DEV_IDENTITY_ENABLED: "false"
+      SYSTEM_ADMIN_EXTERNAL_SUBJECT: ""
+    depends_on: !override
+      postgres:
+        condition: service_healthy
+  postgres:
+    volumes: !override
+      - spt-stub-postgres-data:/var/lib/postgresql/data
+
+volumes:
+  spt-stub-postgres-data:

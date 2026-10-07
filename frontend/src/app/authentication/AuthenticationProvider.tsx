@@ -1,75 +1,79 @@
 import {
-  createContext,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type PropsWithChildren,
+    createContext,
+    useCallback,
+    useEffect,
+    useMemo,
+    useState,
+    type PropsWithChildren,
 } from 'react';
 
 import type {
-  AuthenticationClient,
-  AuthenticationSnapshot,
+    AuthenticationClient,
+    AuthenticationRedirectOptions,
+    AuthenticationSnapshot,
+
 } from './AuthenticationClient';
-
 export interface AuthenticationContextValue
-  extends AuthenticationSnapshot {
+    extends AuthenticationSnapshot {
 
-  login(): Promise<void>;
-  logout(): Promise<void>;
+    login(options?: AuthenticationRedirectOptions): Promise<void>;
+
+    logout(options?: AuthenticationRedirectOptions): Promise<void>;
 }
 
 export const AuthenticationContext =
-  createContext<
-    AuthenticationContextValue | null
+createContext<
+AuthenticationContextValue | null
   >(null);
 
 interface AuthenticationProviderProps
-  extends PropsWithChildren {
+    extends PropsWithChildren {
 
-  client: AuthenticationClient;
+    client: AuthenticationClient;
 }
 
 export function AuthenticationProvider({
-  client,
-  children,
+    client,
+    children,
 }: AuthenticationProviderProps) {
-  const [snapshot, setSnapshot] =
+    const [snapshot, setSnapshot] =
     useState<AuthenticationSnapshot>(
-      client.getSnapshot,
+        client.getSnapshot,
     );
 
-  useEffect(() => {
-    return client.subscribe(setSnapshot);
-  }, [client]);
+    useEffect(() => {
+        return client.subscribe(setSnapshot);
+    }, [client]);
 
-  const login = useCallback(async () => {
-    await client.login({
-      redirectUri: window.location.href,
-    });
-  }, [client]);
+    const login = useCallback(
+        ( options?: AuthenticationRedirectOptions,) => {
+            return client.login(options);
+        },
+        [client],
+    );
 
-  const logout = useCallback(async () => {
-    await client.logout({
-      redirectUri: window.location.origin,
-    });
-  }, [client]);
+    const logout = useCallback(
+        ( options?: AuthenticationRedirectOptions,) => {
+            return client.logout(options);
+        },
+        [client],
+    );
 
-  const contextValue =
+    const contextValue =
     useMemo<AuthenticationContextValue>(
-      () => ({
-        ...snapshot,
-        login,
-        logout,
-      }),
-      [snapshot, login, logout],
+        () => ({
+            ...snapshot,
+            login,
+            logout,
+        }),
+        [snapshot, login, logout],
     );
 
-  return (
-    <AuthenticationContext.Provider
-      value={contextValue}
-    >
-      {children}
-    </AuthenticationContext.Provider>
-  );
+    return (
+        <AuthenticationContext.Provider
+            value={contextValue}
+        >
+            {children}
+        </AuthenticationContext.Provider>
+    );
 }

@@ -41,7 +41,9 @@ The backend currently supports:
 
 ### Frontend
 
-The frontend application is planned to use Vue.js and Vite.
+The frontend uses React, TypeScript, and Vite. Its shared UI foundation includes
+responsive navigation, an overview, and reusable controls. Business features are
+under development; see [frontend/README.md](frontend/README.md) for usage and structure.
 
 ## Project Structure
 
@@ -61,7 +63,7 @@ The exact structure may change as frontend development progresses.
 
 For local development, install:
 
-* Java 21;
+* Java 21 (only when running the backend outside Docker);
 * Docker and Docker Compose;
 * Git.
 
@@ -84,18 +86,16 @@ cp .env.example .env
 
 Review the values in `.env`, especially database and Keycloak settings.
 
-Start the required infrastructure:
+Build and start the backend with PostgreSQL and Keycloak:
 
 ```bash
-docker compose -f compose.dev.yml up -d
+docker compose -f compose.dev.yml up -d --build
 ```
 
-Run the backend:
+The backend image builds with Java 21 and runs as a non-root user. A local Java
+installation is only needed when running the backend outside Docker.
 
-```bash
-cd backend
-./mvnw spring-boot:run
-```
+To run Java locally, see [DEVELOPMENT.md](DEVELOPMENT.md).
 
 The application should become available at:
 
@@ -179,4 +179,7 @@ Current priorities include:
 ## Documentation
 
 * [DEVELOPMENT.md](DEVELOPMENT.md) — detailed local setup and development workflow.
+* [FRONTEND_PLAN.md](FRONTEND_PLAN.md) — planned frontend features and implementation order for the initial scope.
+* [frontend/README.md](frontend/README.md) — frontend UI foundation, shared components, and local development.
+* [FUTURE_EXTENSIONS.md](FUTURE_EXTENSIONS.md) — possible extensions outside the initial project scope.
 * Swagger UI — interactive REST API documentation when the backend is running.

@@ -1,0 +1,94 @@
+import '../../features/admin-data/styles.css';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useAuthentication } from '../../app/authentication/useAuthentication';
+import { useCurrentUser } from '../../app/session/useCurrentUser';
+import { useApiClient } from '../../shared/api/ApiClientProvider';
+import { PageHeader } from '../../shared/components/layout/PageHeader';
+import { Button } from '../../shared/components/ui/Button';
+import { Badge } from '../../shared/components/ui/Badge';
+import { Alert } from '../../shared/components/ui/Alert';
+import { Card } from '../../shared/components/ui/Card';
+import { DataTable } from '../../shared/components/ui/DataTable';
+import { Pagination } from '../../shared/components/ui/Pagination';
+import { SelectField } from '../../shared/components/ui/FormField';
+import { Icon } from '../../shared/components/ui/Icon';
+import { resources, getResource, type AdminRecord } from '../../features/admin-data/model/resources';
+import { getRecords } from '../../features/admin-data/api/adminDataApi';
+import { ResourceFilters } from '../../features/admin-data/components/ResourceFilters';
+import { RecordDialog } from '../../features/admin-data/components/RecordDialog';
+
+function cell(value: unknown) {
+  if (value == null || value === '') return '—';
+  if (typeof value === 'boolean') return <Badge tone={value ? 'success' : 'neutral'}>{value ? 'Yes' : 'No'}</Badge>;
+  if (Array.isArray(value)) return value.join(', ') || '—';
+  return String(value).replaceAll('_', ' ');
+}
+
+export function AdminDataPage() {
+  const api = useApiClient();
+  const account = useCurrentUser();
+  const { identity } = useAuthentication();
+  const [params, setParams] = useSearchParams();
+  const resource = getResource(params.get('resource'));
+  const requestedPage = Number(params.get('page') ?? 0);
+  const page = Number.isSafeInteger(requestedPage) && requestedPage >= 0 ? requestedPage : 0;
+  const size = [10, 20, 50, 100].includes(Number(params.get('size'))) ? Number(params.get('size')) : 20;
+  const filters = Object.fromEntries(resource.filters.map(field => [field.key, params.get(`filter.${field.key}`) ?? '']));
+  const sessionKey = identity?.subject ?? '';
+  const [selected, setSelected] = useState<{ resourceKey: string; record: AdminRecord } | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+  const query = useQuery({
+    queryKey: ['admin-data', sessionKey, resource.key, 'list', page, size, filters],
+    queryFn: ({ signal }) => getRecords(api, resource, page, size, filters, account.data!.id!, signal),
+    enabled: account.isAdmin && typeof account.data?.id === 'number',
+  });
+  useEffect(() => {
+    if (query.data && page > Math.max(0, query.data.totalPages - 1)) {
+      const next = new URLSearchParams(params);
+      next.set('page', String(Math.max(0, query.data.totalPages - 1)));
+      setParams(next, { replace: true });
+    }
+  }, [query.data, page, params, setParams]);
+  const columns = [
+    { key: 'id', header: 'ID', cell: (row: AdminRecord) => <span className="record-id">#{row.id}</span> },
+    ...resource.columns.map(column => ({ key: column.key, header: column.label, cell: (row: AdminRecord) => cell(row[column.key]) })),
+    { key: 'actions', header: 'Details', cell: (row: AdminRecord) => <Button variant="ghost" size="sm"
+      aria-label={`View record ${row.id}`} onClick={() => setSelected({ resourceKey: resource.key, record: row })}>View<Icon name="arrow" size={15} /></Button> },
+  ];
+
+  return <>
+    <PageHeader eyebrow="ADMINISTRATION" title="Admin data" description="Inspect and maintain application records."
+      actions={<Button variant="secondary" loading={query.isFetching} onClick={() => { void query.refetch(); }}>Refresh</Button>} />
+    {success && <Alert tone="success">{success}</Alert>}
+    <Card className="admin-toolbar">
+      <div className="admin-resource-selector"><SelectField label="Resource" value={resource.key} onChange={event => {
+        setParams({ resource: event.target.value }); setSelected(null); setSuccess(null);
+      }}>{resources.map(entry => <option key={entry.key} value={entry.key}>{entry.label}</option>)}</SelectField>
+        <Badge tone="success">System administrator</Badge>
+      </div>
+      <p className="field-hint">{resource.description}</p>
+      <ResourceFilters key={`${resource.key}:${JSON.stringify(filters)}`} resource={resource} values={filters} onApply={values => {
+        const next = new URLSearchParams({ resource: resource.key, size: String(size) });
+        for (const [name, value] of Object.entries(values)) if (value) next.set(`filter.${name}`, value);
+        setParams(next); setSelected(null);
+      }} />
+    </Card>
+    {query.isError && <Alert tone="error">Unable to load records: {query.error.message}</Alert>}
+    <div className="admin-results-heading"><h2>{resource.label}</h2>
+      <span aria-live="polite">{query.isPending ? 'Loading records…' : query.data ? `${query.data.totalElements} records` : 'Unavailable'}</span>
+    </div>
+    {!query.isError && <DataTable caption={resource.label} columns={columns} rows={query.data?.content ?? []}
+      rowKey={row => row.id} loading={query.isPending} emptyMessage="No records match these filters." />}
+    <div className="admin-pagination"><SelectField label="Rows per page" value={size} onChange={event => {
+      const next = new URLSearchParams(params); next.set('size', event.target.value); next.delete('page'); setParams(next);
+    }}>{[10, 20, 50, 100].map(value => <option value={value} key={value}>{value}</option>)}</SelectField>
+      <Pagination page={page} totalPages={query.data?.totalPages ?? 0} disabled={query.isFetching || query.isError}
+        onPageChange={value => { const next = new URLSearchParams(params); next.set('page', String(value)); setParams(next); }} />
+    </div>
+    {selected?.resourceKey === resource.key && <RecordDialog key={`${resource.key}:${selected.record.id}`} resource={resource}
+      record={selected.record} sessionKey={sessionKey} currentUserId={account.data!.id!}
+      onClose={() => setSelected(null)} onSaved={setSuccess} />}
+  </>;
+}

@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import './index.css';
 
 import {
   createAppServices,
@@ -15,7 +16,8 @@ async function bootstrap(): Promise<void> {
     );
   }
 
-  const services = createAppServices();
+  const services =
+    createAppServices();
 
   await services.authentication.initialize();
 
@@ -28,7 +30,6 @@ async function bootstrap(): Promise<void> {
     </StrictMode>,
   );
 }
-
 void bootstrap().catch(error => {
   console.error(
     'Application bootstrap failed',

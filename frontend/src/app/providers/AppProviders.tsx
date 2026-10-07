@@ -3,6 +3,8 @@
 import type {
   PropsWithChildren,
 } from 'react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { queryClient } from './queryClient';
 
 import {
   AuthenticationProvider,
@@ -31,7 +33,9 @@ export function AppProviders({
       client={services.authentication}
     >
       <ApiClientProvider client={services.api}>
-        {children}
+        <QueryClientProvider client={queryClient}>
+          {children}
+        </QueryClientProvider>
       </ApiClientProvider>
     </AuthenticationProvider>
   );

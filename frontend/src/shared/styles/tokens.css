@@ -1,0 +1,19 @@
+:root {
+  color-scheme: light;
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --canvas: #fafbf9;
+  --surface: #fff;
+  --sidebar: #f2f5f1;
+  --text: #243a31;
+  --muted: #627168;
+  --primary: #206c52;
+  --primary-hover: #17543f;
+  --primary-soft: #e3eee5;
+  --border: #e1e7df;
+  --focus: #76ad92;
+  --danger: #b13e3e;
+  --radius-sm: 7px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --shadow: 0 2px 8px rgb(31 55 40 / 3%);
+}

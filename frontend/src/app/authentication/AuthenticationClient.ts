@@ -33,7 +33,7 @@ export interface AuthenticationClient
 
     getSnapshot(): AuthenticationSnapshot;
 
-    subscribe(listener: AuthenticationListener): void;
+    subscribe(listener: AuthenticationListener): () => void;
 
     login (options?: AuthenticationRedirectOptions) : Promise<void>;
 

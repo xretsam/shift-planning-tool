@@ -8,6 +8,20 @@ export interface ApiRequestOptions
     authenticated?: boolean;
 }
 
+export class ApiError extends Error {
+    readonly status: number;
+    readonly errorCode?: string;
+    readonly validationErrors: Record<string, string>;
+
+    constructor(message: string, status: number, errorCode?: string, validationErrors: Record<string, string> | null = {}) {
+        super(message);
+        this.name = 'ApiError';
+        this.status = status;
+        this.errorCode = errorCode;
+        this.validationErrors = validationErrors ?? {};
+    }
+}
+
 export class ApiClient {
 
     private readonly baseUrl: string;
@@ -61,9 +75,26 @@ export class ApiClient {
         return response.json() as Promise<T>;
     }
 
-    async get<T>(path: string): Promise<T> {
+    async get<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
         return this.request<T>(path, {
+            ...options,
             method: 'GET',
+        });
+    }
+
+    async patch<TResponse, TRequest>(path: string, body: TRequest): Promise<TResponse> {
+        return this.sendJson<TResponse, TRequest>('PATCH', path, body);
+    }
+
+    async put<TResponse, TRequest>(path: string, body: TRequest): Promise<TResponse> {
+        return this.sendJson<TResponse, TRequest>('PUT', path, body);
+    }
+
+    private sendJson<TResponse, TRequest>(method: string, path: string, body: TRequest): Promise<TResponse> {
+        return this.request<TResponse>(path, {
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
         });
     }
 
@@ -88,15 +119,18 @@ export class ApiClient {
                 await response.json() as {
                     message?: string;
                     errorCode?: string;
+                    validationErrors?: Record<string, string> | null;
                 };
 
-            return new Error(
+            return new ApiError(
                 body.message ??
                     `API request failed with status ${response.status}`,
+                response.status, body.errorCode, body.validationErrors,
             );
         } catch {
-            return new Error(
+            return new ApiError(
                 `API request failed with status ${response.status}`,
+                response.status,
             );
         }
     }

@@ -1,3 +1,57 @@
+import {
+  useEffect,
+  useState,
+} from 'react';
+
+import {
+  useNavigate,
+} from 'react-router-dom';
+
+import {
+  useAuthentication,
+} from '../../app/authentication/useAuthentication';
+
+import {
+  clearAuthenticationReturnPath,
+  readAuthenticationReturnPath,
+} from '../../app/authentication/authenticationNavigation';
+
+import {
+  paths,
+} from '../../app/router/paths';
+
 export function AuthenticationCallbackPage() {
-    return <div>AuthenticationCallbackPage</div>;
+  const { authenticated } =
+    useAuthentication();
+
+  const navigate = useNavigate();
+
+  const [returnPath] =
+    useState(readAuthenticationReturnPath);
+
+  useEffect(() => {
+    clearAuthenticationReturnPath();
+
+    navigate(
+      authenticated
+        ? returnPath
+        : paths.login,
+      {
+        replace: true,
+      },
+    );
+  }, [
+    authenticated,
+    navigate,
+    returnPath,
+  ]);
+
+  return (
+    <main className="auth-page">
+      <div className="auth-card card" role="status">
+        <h1>Signing you in</h1>
+        <p>Opening your workspace…</p>
+      </div>
+    </main>
+  );
 }

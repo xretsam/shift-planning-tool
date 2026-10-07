@@ -1,17 +1,43 @@
-import { Navigate } from 'react-router-dom';
+import {
+    Navigate,
+    Outlet,
+    useLocation,
+} from 'react-router-dom';
 
-import { useAuthentication } from '../authentication/useAuthentication';
+import {
+    useAuthentication,
+} from '../authentication/useAuthentication';
 
-interface ProtectedRouteProps {
-  children: React.ReactNode;
+import { paths } from './paths';
+
+interface LoginLocationState {
+    from?: string;
 }
 
-export function ProtectedRoute({ children }: ProtectedRouteProps) {
-  const context = useAuthentication();
+export function ProtectedRoute() {
+    const { authenticated } =
+    useAuthentication();
 
-  if (!context.authenticated) {
-    return <Navigate to="/login" replace />;
-  }
+    const location = useLocation();
 
-  return children;
+    if (!authenticated) {
+        const from =
+            location.pathname +
+                location.search +
+                location.hash;
+
+        const state: LoginLocationState = {
+            from,
+        };
+
+        return (
+            <Navigate
+                to={paths.login}
+                replace
+                state={state}
+            />
+        );
+    }
+
+    return <Outlet />;
 }
