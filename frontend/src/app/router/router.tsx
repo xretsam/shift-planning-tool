@@ -14,21 +14,26 @@ import { paths } from './paths';
 import { AdminRoute } from './AdminRoute';
 import { AdminDataPage } from '../../pages/admin/AdminDataPage';
 import { RouteErrorPage } from '../../pages/errors/RouteErrorPage';
+import { AccountRoute } from './AccountRoute';
+import { ProfilePage } from '../../pages/account/ProfilePage';
 
 export const router = createBrowserRouter([
   { path: paths.login, element: <LoginPage /> },
   { path: paths.authenticationCallback, element: <AuthenticationCallbackPage /> },
   { element: <ProtectedRoute />, children: [
-    { element: <AppLayout />, children: [
-      { path: paths.root, element: <HomePage /> },
-      { path: paths.departments, element: <DepartmentsPage /> },
-      { path: paths.users, element: <UsersPage /> },
-      { path: paths.contracts, element: <ContractsPage /> },
-      { path: paths.shifts, element: <ShiftsPage /> },
-      { element: <AdminRoute />, errorElement: <RouteErrorPage />, children: [{ path: paths.adminData, element: <AdminDataPage /> }] },
-      ...[paths.schedule, paths.notifications, paths.shiftTypes, paths.roles, paths.audit, paths.profile]
-        .map(path => ({ path, element: <PlannedPage /> })),
-      { path: '*', element: <NotFoundPage /> },
+    { element: <AccountRoute />, errorElement: <RouteErrorPage />, children: [
+      { element: <AppLayout />, children: [
+        { path: paths.root, element: <HomePage /> },
+        { path: paths.departments, element: <DepartmentsPage /> },
+        { path: paths.users, element: <UsersPage /> },
+        { path: paths.contracts, element: <ContractsPage /> },
+        { path: paths.shifts, element: <ShiftsPage /> },
+        { path: paths.profile, element: <ProfilePage /> },
+        { element: <AdminRoute />, errorElement: <RouteErrorPage />, children: [{ path: paths.adminData, element: <AdminDataPage /> }] },
+        ...[paths.schedule, paths.notifications, paths.shiftTypes, paths.roles, paths.audit]
+          .map(path => ({ path, element: <PlannedPage /> })),
+        { path: '*', element: <NotFoundPage /> },
+      ] },
     ] },
   ] },
 ]);

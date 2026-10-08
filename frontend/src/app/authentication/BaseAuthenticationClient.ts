@@ -49,6 +49,14 @@ export abstract class BaseAuthenticationClient implements AuthenticationClient {
         }
     }
 
+    handleUnauthorized(_headers: Headers): void {
+        this.expireSession();
+    }
+
+    protected expireSession(): void {
+        this.publish({ ...this.snapshot, authenticated: false, identity: null });
+    }
+
     abstract login(
         options?: AuthenticationRedirectOptions,
     ): Promise<void>;

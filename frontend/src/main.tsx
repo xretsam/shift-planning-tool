@@ -1,20 +1,20 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
+import { StartupFailure } from './pages/errors/StartupFailure';
 
 import {
   createAppServices,
 } from './app/services/createAppServices';
 
-async function bootstrap(): Promise<void> {
-  const rootElement =
-    document.getElementById('root');
+const rootElement = document.getElementById('root');
+if (!rootElement) throw new Error('Root element was not found');
+const root = createRoot(rootElement);
 
-  if (!rootElement) {
-    throw new Error(
-      'Root element was not found',
-    );
-  }
+async function bootstrap(): Promise<void> {
+  root.render(<main className="auth-page"><div className="auth-card card" role="status">
+    <h1>Starting your session</h1><p>Connecting to your workspace…</p>
+  </div></main>);
 
   const services =
     createAppServices();
@@ -24,7 +24,7 @@ async function bootstrap(): Promise<void> {
   const { App } =
     await import('./app/App');
 
-  createRoot(rootElement).render(
+  root.render(
     <StrictMode>
       <App services={services} />
     </StrictMode>,
@@ -36,11 +36,5 @@ void bootstrap().catch(error => {
     error,
   );
 
-  const rootElement =
-    document.getElementById('root');
-
-  if (rootElement) {
-    rootElement.textContent =
-      'Application could not be started.';
-  }
+  root.render(<StartupFailure />);
 });

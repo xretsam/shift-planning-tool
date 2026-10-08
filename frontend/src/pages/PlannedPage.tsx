@@ -14,8 +14,6 @@ const sections: Record<string, { title: string; description: string; icon: IconN
     capabilities: ['View roles and their permissions', 'Manage custom roles', 'Set role management and assignment limits'] },
   [paths.audit]: { title: 'Audit history', description: 'Follow activity and changes across your organization.', icon: 'history',
     capabilities: ['Browse the activity log', 'See who made each change and when', 'Open individual activity details'] },
-  [paths.profile]: { title: 'My profile', description: 'Your account and workspace preferences.', icon: 'user',
-    capabilities: ['View your profile, department, and roles', 'Set your preferred language', 'View your contracts'] },
 };
 
 export function PlannedPage() {

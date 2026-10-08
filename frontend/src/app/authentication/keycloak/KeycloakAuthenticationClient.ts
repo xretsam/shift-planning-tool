@@ -3,11 +3,11 @@ import Keycloak, {
     type KeycloakTokenParsed,
 } from 'keycloak-js';
 
-import { BaseAuthenticationClient } from '../BaseAuthenticationClient';
+import { BaseAuthenticationClient } from '../BaseAuthenticationClient.ts';
 import { 
     AuthenticationRequiredError,
     type AuthenticationRedirectOptions,
-    type AuthenticationSnapshot} from '../AuthenticationClient';
+    type AuthenticationSnapshot} from '../AuthenticationClient.ts';
 
 interface SptTokenParsed extends KeycloakTokenParsed {
   sub?: string;
@@ -20,14 +20,14 @@ export class KeycloakAuthenticationClient
 
   private readonly keycloak: Keycloak;
 
-  constructor(config: KeycloakConfig) {
+  constructor(config: KeycloakConfig, keycloak?: Keycloak) {
     super({
       mode: 'keycloak',
       authenticated: false,
       identity: null,
     });
 
-    this.keycloak = new Keycloak(config);
+    this.keycloak = keycloak ?? new Keycloak(config);
     this.registerCallbacks();
   }
 
@@ -67,13 +67,12 @@ export class KeycloakAuthenticationClient
 
     try {
       await this.keycloak.updateToken(30);
-    } catch (cause) {
+    } catch {
       this.keycloak.clearToken();
       this.publishCurrentSnapshot();
 
       throw new AuthenticationRequiredError(
         'Keycloak session could not be refreshed',
-        // { cause },
       );
     }
 
@@ -93,6 +92,18 @@ export class KeycloakAuthenticationClient
     );
   }
 
+  override handleUnauthorized(headers: Headers): void {
+    // A late response for a replaced token must not end the newer session.
+    if (headers.get('Authorization') === `Bearer ${this.keycloak.token}`) {
+      this.expireSession();
+    }
+  }
+
+  protected override expireSession(): void {
+    this.keycloak.clearToken();
+    this.publishCurrentSnapshot();
+  }
+
   private registerCallbacks(): void {
     this.keycloak.onAuthSuccess = () => {
       this.publishCurrentSnapshot();
@@ -107,7 +118,7 @@ export class KeycloakAuthenticationClient
     };
 
     this.keycloak.onAuthError = () => {
-      this.publishCurrentSnapshot();
+      this.expireSession();
     };
 
     this.keycloak.onTokenExpired = () => {
@@ -145,7 +156,7 @@ export class KeycloakAuthenticationClient
 
     return {
       mode: 'keycloak',
-      authenticated: true,
+      authenticated: Boolean(token?.sub),
       identity: token?.sub
         ? {
             subject: token.sub,

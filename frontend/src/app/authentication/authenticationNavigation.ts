@@ -34,7 +34,9 @@ export function normalizeInternalPath(
   if (
     !path ||
     !path.startsWith('/') ||
-    path.startsWith('//')
+    path.startsWith('//') ||
+    path.includes('\\') || [...path].some(character => character.charCodeAt(0) <= 32) ||
+    /^\/(?:login|authentication\/callback)(?:[/?#]|$)/.test(path)
   ) {
     return DEFAULT_RETURN_PATH;
   }

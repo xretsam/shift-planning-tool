@@ -26,15 +26,19 @@ with Keycloak identity bindings. The seeded administrator is `admin@spt.local`.
 Keycloak development accounts use the password configured in
 `KEYCLOAK_DEV_USER_PASSWORD` in the root `.env`.
 
-From `frontend/`, install dependencies with `npm ci`, then start the matching mode:
+From `frontend/`, copy the mode templates once if the local files do not exist,
+install dependencies with `npm ci`, then start the matching mode:
 
 ```sh
+cp -n .env.stub.example .env.stub.local
+cp -n .env.keycloak.example .env.keycloak.local
+npm ci
 npm run dev:stub
 # Or, with the local Keycloak service running:
 npm run dev:keycloak
 ```
 
-Vite normally starts at `http://localhost:5173`. The existing local mode files
+Vite normally starts at `http://localhost:5173`. The local mode files
 configure the API and identity provider. Stub mode initializes a local development
 identity; the backend still supplies the application account, roles, and records.
 Refreshing starts a new stub session.
@@ -117,6 +121,30 @@ The shell includes a skip link, focus management on route changes, visible keybo
 focus, and a modal navigation drawer on narrow screens. Status badges use text
 alongside color. Preserve these behaviors when adding feature components.
 
+## Account and Session
+
+`/profile` displays the backend account's name, email, personnel number, job title,
+department, and assigned roles. The header account link also opens this page.
+Language preferences are trimmed, validated against the backend's ten-character
+limit, and saved through `PATCH /api/users/me/language`. The UI remains in English;
+saving a language preference does not add translations.
+
+The workspace loads only after `/api/users/me` returns an active account. Inactive,
+unprovisioned, or conflicting identities receive an explanation with retry and
+sign-out actions. Service failures provide a retry action. Application startup and
+failed callback handling also provide recovery without leaving a blank page.
+
+Authentication changes cancel pending queries and clear both query and mutation
+caches before displaying a different identity. Explicit logout clears caches before
+leaving the application. Failed token refresh and backend HTTP 401 responses end
+the session; permission errors do not. Login restores the requested internal URL,
+including its query string and fragment, and rejects external destinations.
+
+Keycloak refreshes tokens before authenticated requests and when access tokens
+expire. A refresh for the same identity keeps the current account cache. Tests cover
+these transitions, and live browser checks verified login, callback navigation,
+refresh, rejected refresh, and logout against the local Keycloak backend.
+
 ## Admin Data Workspace
 
 Open `/admin/data` as the seeded administrator. The workspace supports:
@@ -153,6 +181,13 @@ To add an identity provider, implement `AuthenticationClient` (or extend
 `createAuthenticationClient`, `AuthenticationMode`, and `vite-env.d.ts`, and provide
 the matching backend authentication and identity-resolution integration. The admin
 workspace can keep using the same application-account and API interfaces.
+
+An adapter must publish authentication changes when a session ends. Implement
+`RequestAuthenticator.handleUnauthorized` to discard credentials rejected by the
+backend; `BaseAuthenticationClient` provides the default session invalidation hook.
+Adapters that keep provider tokens should override `expireSession` to clear them.
+The Keycloak adapter also ignores late 401 responses for a token that has already
+been replaced, so they cannot end a newer session.
 
 See [the frontend plan](../FRONTEND_PLAN.md) for remaining work and
 [possible extensions](../FUTURE_EXTENSIONS.md) for features outside the initial scope.

@@ -24,6 +24,8 @@ export type AuthenticationListener = (
 
 export interface RequestAuthenticator {
   authorizeRequest(headers: Headers): Promise<void>;
+  /** Called when the backend rejects the credentials used for a request. */
+  handleUnauthorized?(headers: Headers): void;
 }
 
 export interface AuthenticationClient 

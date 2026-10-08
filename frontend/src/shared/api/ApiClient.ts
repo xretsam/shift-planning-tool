@@ -65,6 +65,9 @@ export class ApiClient {
         );
 
         if (!response.ok) {
+            if (authenticated && response.status === 401 && !requestInit.signal?.aborted) {
+                this.authenticator.handleUnauthorized?.(headers);
+            }
             throw await this.createError(response);
         }
 

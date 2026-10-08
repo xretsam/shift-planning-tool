@@ -38,6 +38,7 @@ export function AuthenticationCallbackPage() {
         : paths.login,
       {
         replace: true,
+        state: authenticated ? undefined : { from: returnPath, authenticationFailed: true },
       },
     );
   }, [

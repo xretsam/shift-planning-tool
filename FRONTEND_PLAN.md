@@ -50,15 +50,26 @@ for enforcing authorization.
 
 ## Account and Session
 
-- [ ] Verify login, callback navigation, logout, and session refresh against Keycloak.
+- [x] Verify login, callback navigation, logout, and session refresh against Keycloak.
 - [x] Keep the development stub usable for local development.
 - [x] Load the application user from `GET /api/users/me` after authentication.
-- [ ] Show profile information, department, and assigned roles.
-- [ ] Allow changing preferred language through `PATCH /api/users/me/language`.
+- [x] Show profile information, department, and assigned roles.
+- [x] Allow changing preferred language through `PATCH /api/users/me/language`.
   Persisting this preference is separate from deciding supported UI translations.
-- [ ] Handle expired sessions, failed authentication, inactive users, and identities
+- [x] Handle expired sessions, failed authentication, inactive users, and identities
   that have no provisioned application account.
-- [ ] Clear user-specific cached data when the session changes or ends.
+- [x] Clear user-specific cached data when the session changes or ends.
+
+Implemented at `/profile`, with a workspace guard that waits for an active backend
+account. Personal and employment details are read-only; administrators maintain
+them through the existing management APIs. Language codes are saved to the backend;
+the interface remains in English until translations are implemented.
+
+Session transitions cancel pending queries and clear query and mutation caches.
+Keycloak refresh preserves caches for the same identity; a failed refresh or a
+rejected credential returns to sign-in and preserves the requested internal URL.
+Backend account failures provide retry and sign-out actions without opening feature
+screens. The development stub remains available only in development builds.
 
 ## Admin Data Workspace
 

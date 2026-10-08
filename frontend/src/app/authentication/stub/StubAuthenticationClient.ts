@@ -1,8 +1,8 @@
-import { BaseAuthenticationClient } from '../BaseAuthenticationClient';
+import { BaseAuthenticationClient } from '../BaseAuthenticationClient.ts';
 import {
     AuthenticationRequiredError,
     type AuthenticationRedirectOptions,
-} from '../AuthenticationClient';
+} from '../AuthenticationClient.ts';
 
 export interface StubAuthenticationConfig {
     subject: string;
@@ -71,6 +71,11 @@ extends BaseAuthenticationClient {
                 this.config.username,
             );
         }
+    }
+
+    protected override expireSession(): void {
+        this.active = false;
+        this.publishSnapshot();
     }
 
     private publishSnapshot(): void {

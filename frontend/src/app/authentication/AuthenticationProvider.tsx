@@ -1,79 +1,56 @@
-import {
-    createContext,
-    useCallback,
-    useEffect,
-    useMemo,
-    useState,
-    type PropsWithChildren,
-} from 'react';
+import { createContext, useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import type { AuthenticationClient, AuthenticationRedirectOptions, AuthenticationSnapshot } from './AuthenticationClient';
+import { observeAuthenticationSession } from '../session/observeAuthenticationSession';
 
-import type {
-    AuthenticationClient,
-    AuthenticationRedirectOptions,
-    AuthenticationSnapshot,
-
-} from './AuthenticationClient';
-export interface AuthenticationContextValue
-    extends AuthenticationSnapshot {
-
-    login(options?: AuthenticationRedirectOptions): Promise<void>;
-
-    logout(options?: AuthenticationRedirectOptions): Promise<void>;
+export interface AuthenticationContextValue extends AuthenticationSnapshot {
+  sessionExpired: boolean;
+  signingOut: boolean;
+  logoutError: string | null;
+  login(options?: AuthenticationRedirectOptions): Promise<void>;
+  logout(options?: AuthenticationRedirectOptions): Promise<void>;
 }
 
-export const AuthenticationContext =
-createContext<
-AuthenticationContextValue | null
-  >(null);
+export const AuthenticationContext = createContext<AuthenticationContextValue | null>(null);
 
-interface AuthenticationProviderProps
-    extends PropsWithChildren {
+export function AuthenticationProvider({ client, children }: PropsWithChildren<{ client: AuthenticationClient }>) {
+  const queries = useQueryClient();
+  const [snapshot, setSnapshot] = useState(client.getSnapshot);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+  const signingOutRef = useRef(false);
 
-    client: AuthenticationClient;
-}
+  useEffect(() => observeAuthenticationSession(client, queries, (next, expired) => {
+    setSnapshot(next);
+    if (next.authenticated) setSessionExpired(false);
+    else if (expired) setSessionExpired(true);
+  }, () => signingOutRef.current), [client, queries]);
 
-export function AuthenticationProvider({
-    client,
-    children,
-}: AuthenticationProviderProps) {
-    const [snapshot, setSnapshot] =
-    useState<AuthenticationSnapshot>(
-        client.getSnapshot,
-    );
+  const login = useCallback((options?: AuthenticationRedirectOptions) => {
+    setLogoutError(null);
+    return client.login(options);
+  }, [client]);
 
-    useEffect(() => {
-        return client.subscribe(setSnapshot);
-    }, [client]);
+  const logout = useCallback(async (options?: AuthenticationRedirectOptions) => {
+    if (signingOutRef.current) return;
+    signingOutRef.current = true;
+    setSigningOut(true);
+    setSessionExpired(false);
+    setLogoutError(null);
+    await queries.cancelQueries();
+    queries.clear();
+    try {
+      await client.logout(options);
+    } catch {
+      setLogoutError('We couldn’t sign you out. Please try again.');
+    } finally {
+      signingOutRef.current = false;
+      setSigningOut(false);
+    }
+  }, [client, queries]);
 
-    const login = useCallback(
-        ( options?: AuthenticationRedirectOptions,) => {
-            return client.login(options);
-        },
-        [client],
-    );
-
-    const logout = useCallback(
-        ( options?: AuthenticationRedirectOptions,) => {
-            return client.logout(options);
-        },
-        [client],
-    );
-
-    const contextValue =
-    useMemo<AuthenticationContextValue>(
-        () => ({
-            ...snapshot,
-            login,
-            logout,
-        }),
-        [snapshot, login, logout],
-    );
-
-    return (
-        <AuthenticationContext.Provider
-            value={contextValue}
-        >
-            {children}
-        </AuthenticationContext.Provider>
-    );
+  const value = useMemo(() => ({ ...snapshot, sessionExpired, signingOut, logoutError, login, logout }),
+    [snapshot, sessionExpired, signingOut, logoutError, login, logout]);
+  return <AuthenticationContext.Provider value={value}>{children}</AuthenticationContext.Provider>;
 }
