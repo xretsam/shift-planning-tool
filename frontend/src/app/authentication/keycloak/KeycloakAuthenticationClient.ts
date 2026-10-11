@@ -1,3 +1,4 @@
+import { translate as t } from '../../../shared/i18n/i18n.ts';
 import Keycloak, {
     type KeycloakConfig,
     type KeycloakTokenParsed,
@@ -72,7 +73,7 @@ export class KeycloakAuthenticationClient
       this.publishCurrentSnapshot();
 
       throw new AuthenticationRequiredError(
-        'Keycloak session could not be refreshed',
+        t("authentication.keycloakSessionCouldNotBeRefreshed"),
       );
     }
 
@@ -82,7 +83,7 @@ export class KeycloakAuthenticationClient
       this.publishCurrentSnapshot();
 
       throw new AuthenticationRequiredError(
-        'Keycloak did not provide an access token',
+        t("authentication.keycloakDidNotProvideAnAccessToken"),
       );
     }
 

@@ -1,7 +1,9 @@
+import { useTranslation } from 'react-i18next';
 import { paths } from '../../app/router/paths';
 import { FeaturePlaceholder } from '../../shared/components/layout/FeaturePlaceholder';
 
 export function DepartmentsPage() {
-  return <FeaturePlaceholder title="Departments" description="Organize your teams and give every employee a place." icon="building"
-    capabilities={["Browse and search departments", "Create and rename departments", "Manage department records"]} overviewPath={paths.root} />;
+  const { t } = useTranslation();
+  return <FeaturePlaceholder title={t("navigation.departments")} description={t("planned.organizeYourTeamsAndGiveEveryEmployeeAPlace")} icon="building"
+    capabilities={[t("planned.browseAndSearchDepartments"), t("planned.createAndRenameDepartments"), t("planned.manageDepartmentRecords")]} overviewPath={paths.root} />;
 }

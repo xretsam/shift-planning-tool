@@ -1,3 +1,4 @@
+import { translate as t } from '../../shared/i18n/i18n.ts';
 import { useContext } from 'react';
 
 import {
@@ -13,7 +14,7 @@ export function useAuthentication():
 
   if (context === null) {
     throw new Error(
-      'useAuthentication must be used inside AuthenticationProvider',
+      t("authentication.useauthenticationMustBeUsedInsideAuthenticationprovider"),
     );
   }
 

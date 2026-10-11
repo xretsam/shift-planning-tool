@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
   useEffect,
   useState,
@@ -21,6 +22,7 @@ import {
 } from '../../app/router/paths';
 
 export function AuthenticationCallbackPage() {
+  const { t } = useTranslation();
   const { authenticated } =
     useAuthentication();
 
@@ -50,8 +52,8 @@ export function AuthenticationCallbackPage() {
   return (
     <main className="auth-page">
       <div className="auth-card card" role="status">
-        <h1>Signing you in</h1>
-        <p>Opening your workspace…</p>
+        <h1>{t("authentication.signingYouIn")}</h1>
+        <p>{t("authentication.openingYourWorkspace")}</p>
       </div>
     </main>
   );

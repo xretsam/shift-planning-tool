@@ -1,7 +1,9 @@
+import { useTranslation } from 'react-i18next';
 import { paths } from '../../app/router/paths';
 import { FeaturePlaceholder } from '../../shared/components/layout/FeaturePlaceholder';
 
 export function ShiftsPage() {
-  return <FeaturePlaceholder title="Shift planning" description="Build a shared schedule and keep an eye on coverage." icon="calendar"
-    capabilities={["Plan shifts in a calendar or list", "Publish drafts and manage staffing", "Assign employees and handle cancellations"]} overviewPath={paths.root} />;
+  const { t } = useTranslation();
+  return <FeaturePlaceholder title={t("navigation.shiftPlanning")} description={t("planned.buildASharedScheduleAndKeepAnEyeOn")} icon="calendar"
+    capabilities={[t("planned.planShiftsInACalendarOrList"), t("planned.publishDraftsAndManageStaffing"), t("planned.assignEmployeesAndHandleCancellations")]} overviewPath={paths.root} />;
 }

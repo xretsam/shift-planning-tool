@@ -62,8 +62,9 @@ for enforcing authorization.
 
 Implemented at `/profile`, with a workspace guard that waits for an active backend
 account. Personal and employment details are read-only; administrators maintain
-them through the existing management APIs. Language codes are saved to the backend;
-the interface remains in English until translations are implemented.
+them through the existing management APIs. The language dropdown saves available languages to the backend. All frontend text
+uses translation keys; English is the only enabled catalog, with English fallback
+for previously saved unsupported preferences.
 
 Session transitions cancel pending queries and clear query and mutation caches.
 Keycloak refresh preserves caches for the same identity; a failed refresh or a

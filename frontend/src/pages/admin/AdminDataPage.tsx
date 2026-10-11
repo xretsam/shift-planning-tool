@@ -1,3 +1,5 @@
+import { displayValue, errorMessage } from '../../shared/i18n/messages';
+import { useTranslation } from 'react-i18next';
 import '../../features/admin-data/styles.css';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -19,14 +21,13 @@ import { getRecords } from '../../features/admin-data/api/adminDataApi';
 import { ResourceFilters } from '../../features/admin-data/components/ResourceFilters';
 import { RecordDialog } from '../../features/admin-data/components/RecordDialog';
 
-function cell(value: unknown) {
-  if (value == null || value === '') return '—';
-  if (typeof value === 'boolean') return <Badge tone={value ? 'success' : 'neutral'}>{value ? 'Yes' : 'No'}</Badge>;
-  if (Array.isArray(value)) return value.join(', ') || '—';
-  return String(value).replaceAll('_', ' ');
+function cell(value: unknown, field: string) {
+  if (typeof value === 'boolean') return <Badge tone={value ? 'success' : 'neutral'}>{displayValue(value)}</Badge>;
+  return displayValue(value, field);
 }
 
 export function AdminDataPage() {
+  const { t } = useTranslation();
   const api = useApiClient();
   const account = useCurrentUser();
   const { identity } = useAuthentication();
@@ -52,36 +53,36 @@ export function AdminDataPage() {
     }
   }, [query.data, page, params, setParams]);
   const columns = [
-    { key: 'id', header: 'ID', cell: (row: AdminRecord) => <span className="record-id">#{row.id}</span> },
-    ...resource.columns.map(column => ({ key: column.key, header: column.label, cell: (row: AdminRecord) => cell(row[column.key]) })),
-    { key: 'actions', header: 'Details', cell: (row: AdminRecord) => <Button variant="ghost" size="sm"
-      aria-label={`View record ${row.id}`} onClick={() => setSelected({ resourceKey: resource.key, record: row })}>View<Icon name="arrow" size={15} /></Button> },
+    { key: 'id', header: t("admin.id"), cell: (row: AdminRecord) => <span className="record-id">#{row.id}</span> },
+    ...resource.columns.map(column => ({ key: column.key, header: t(column.label), cell: (row: AdminRecord) => cell(row[column.key], column.key) })),
+    { key: 'actions', header: t("admin.details"), cell: (row: AdminRecord) => <Button variant="ghost" size="sm"
+      aria-label={t("admin.viewRecordId", { id: row.id })} onClick={() => setSelected({ resourceKey: resource.key, record: row })}>{t("admin.view")}<Icon name="arrow" size={15} /></Button> },
   ];
 
   return <>
-    <PageHeader eyebrow="ADMINISTRATION" title="Admin data" description="Inspect and maintain application records."
-      actions={<Button variant="secondary" loading={query.isFetching} onClick={() => { void query.refetch(); }}>Refresh</Button>} />
+    <PageHeader eyebrow={t('admin.administrationEyebrow')} title={t("navigation.adminData")} description={t("admin.inspectAndMaintainApplicationRecords")}
+      actions={<Button variant="secondary" loading={query.isFetching} onClick={() => { void query.refetch(); }}>{t("admin.refresh")}</Button>} />
     {success && <Alert tone="success">{success}</Alert>}
     <Card className="admin-toolbar">
-      <div className="admin-resource-selector"><SelectField label="Resource" value={resource.key} onChange={event => {
+      <div className="admin-resource-selector"><SelectField label={t("admin.resource")} value={resource.key} onChange={event => {
         setParams({ resource: event.target.value }); setSelected(null); setSuccess(null);
-      }}>{resources.map(entry => <option key={entry.key} value={entry.key}>{entry.label}</option>)}</SelectField>
-        <Badge tone="success">System administrator</Badge>
+      }}>{resources.map(entry => <option key={entry.key} value={entry.key}>{t(entry.label)}</option>)}</SelectField>
+        <Badge tone="success">{t("account.systemAdministrator")}</Badge>
       </div>
-      <p className="field-hint">{resource.description}</p>
+      <p className="field-hint">{t(resource.description)}</p>
       <ResourceFilters key={`${resource.key}:${JSON.stringify(filters)}`} resource={resource} values={filters} onApply={values => {
         const next = new URLSearchParams({ resource: resource.key, size: String(size) });
         for (const [name, value] of Object.entries(values)) if (value) next.set(`filter.${name}`, value);
         setParams(next); setSelected(null);
       }} />
     </Card>
-    {query.isError && <Alert tone="error">Unable to load records: {query.error.message}</Alert>}
-    <div className="admin-results-heading"><h2>{resource.label}</h2>
-      <span aria-live="polite">{query.isPending ? 'Loading records…' : query.data ? `${query.data.totalElements} records` : 'Unavailable'}</span>
+    {query.isError && <Alert tone="error">{t("admin.loadRecordsError", { message: errorMessage(query.error) })}</Alert>}
+    <div className="admin-results-heading"><h2>{t(resource.label)}</h2>
+      <span aria-live="polite">{query.isPending ? t("common.loadingRecords") : query.data ? t("admin.recordCount", { count: query.data.totalElements }) : t("admin.unavailable")}</span>
     </div>
-    {!query.isError && <DataTable caption={resource.label} columns={columns} rows={query.data?.content ?? []}
-      rowKey={row => row.id} loading={query.isPending} emptyMessage="No records match these filters." />}
-    <div className="admin-pagination"><SelectField label="Rows per page" value={size} onChange={event => {
+    {!query.isError && <DataTable caption={t(resource.label)} columns={columns} rows={query.data?.content ?? []}
+      rowKey={row => row.id} loading={query.isPending} emptyMessage={t("admin.noRecordsMatchTheseFilters")} />}
+    <div className="admin-pagination"><SelectField label={t("admin.rowsPerPage")} value={size} onChange={event => {
       const next = new URLSearchParams(params); next.set('size', event.target.value); next.delete('page'); setParams(next);
     }}>{[10, 20, 50, 100].map(value => <option value={value} key={value}>{value}</option>)}</SelectField>
       <Pagination page={page} totalPages={query.data?.totalPages ?? 0} disabled={query.isFetching || query.isError}

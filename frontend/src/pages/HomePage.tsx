@@ -1,3 +1,5 @@
+import type { TranslationKey } from '../shared/i18n/i18n';
+import { Trans, useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { paths } from '../app/router/paths';
@@ -8,61 +10,62 @@ import { Card } from '../shared/components/ui/Card';
 import { Dialog } from '../shared/components/ui/Dialog';
 import { Icon, type IconName } from '../shared/components/ui/Icon';
 
-const areas: { title: string; description: string; path: string; icon: IconName; label: string }[] = [
-  { title: 'Your organization', description: 'Bring departments, employees, and contracts into one place.',
-    path: paths.departments, icon: 'building', label: 'Explore departments' },
-  { title: 'A plan for every shift', description: 'Build your team’s schedule and see where coverage is needed.',
-    path: paths.shifts, icon: 'calendar', label: 'Explore shift planning' },
-  { title: 'Your week ahead', description: 'Keep your own assignments and schedule close at hand.',
-    path: paths.schedule, icon: 'user', label: 'Explore my schedule' },
+const areas: { title: TranslationKey; description: TranslationKey; path: string; icon: IconName; label: TranslationKey }[] = [
+  { title: "overview.yourOrganization", description: "overview.bringDepartmentsEmployeesAndContractsIntoOnePlace",
+    path: paths.departments, icon: 'building', label: "overview.exploreDepartments" },
+  { title: "overview.aPlanForEveryShift", description: "overview.buildYourTeamSScheduleAndSeeWhereCoverage",
+    path: paths.shifts, icon: 'calendar', label: "overview.exploreShiftPlanning" },
+  { title: "overview.yourWeekAhead", description: "overview.keepYourOwnAssignmentsAndScheduleCloseAtHand",
+    path: paths.schedule, icon: 'user', label: "overview.exploreMySchedule" },
 ];
 
 const steps = [
-  { title: 'Set up your organization', description: 'Define departments and add the people who make up your team.', path: paths.departments },
-  { title: 'Establish working arrangements', description: 'Add contracts and define the shift types your team uses.', path: paths.contracts },
-  { title: 'Plan and assign shifts', description: 'Create shifts, publish the plan, and assign eligible employees.', path: paths.shifts },
-];
+  { title: "overview.setUpYourOrganization", description: "overview.defineDepartmentsAndAddThePeopleWhoMakeUp", path: paths.departments },
+  { title: "overview.establishWorkingArrangements", description: "overview.addContractsAndDefineTheShiftTypesYourTeam", path: paths.contracts },
+  { title: "overview.planAndAssignShifts", description: "overview.createShiftsPublishThePlanAndAssignEligibleEmployees", path: paths.shifts },
+] as const;
 
 export function HomePage() {
+  const { t } = useTranslation();
   const [guideOpen, setGuideOpen] = useState(false);
   return <>
-    <PageHeader eyebrow="TEAM WORKSPACE" title="Your planning workspace"
-      description="A home for your people, their shifts, and the week ahead."
-      actions={<Button variant="secondary" onClick={() => setGuideOpen(true)}><Icon name="info" size={18} />Workspace guide</Button>} />
+    <PageHeader eyebrow={t("common.teamWorkspace")} title={t("overview.yourPlanningWorkspace")}
+      description={t("overview.aHomeForYourPeopleTheirShiftsAndThe")}
+      actions={<Button variant="secondary" onClick={() => setGuideOpen(true)}><Icon name="info" size={18} />{t("overview.workspaceGuide")}</Button>} />
     <section className="welcome-panel" aria-labelledby="welcome-title">
       <div className="welcome-panel__copy">
-        <Badge tone="success">Workspace preview</Badge>
-        <h2 id="welcome-title">Good planning starts<br className="desktop-break" /> with a clear picture.</h2>
-        <p>Keep your team connected through a shared plan. Your workspace is ready to explore; management and scheduling tools are coming next.</p>
-        <Link to={paths.shifts} className="button button--primary button--md">Explore shift planning<Icon name="arrow" size={18} /></Link>
+        <Badge tone="success">{t("overview.workspacePreview")}</Badge>
+        <h2 id="welcome-title"><Trans i18nKey="overview.welcomeTitle" components={{ lineBreak: <br className="desktop-break" /> }} /></h2>
+        <p>{t("overview.keepYourTeamConnectedThroughASharedPlanYour")}</p>
+        <Link to={paths.shifts} className="button button--primary button--md">{t("overview.exploreShiftPlanning")}<Icon name="arrow" size={18} /></Link>
       </div>
       <div className="planning-illustration" aria-hidden="true">
-        <div className="illustration-heading"><span className="illustration-icon"><Icon name="calendar" /></span><span>A well-planned week</span><span className="illustration-check"><Icon name="check" size={14} /></span></div>
-        <div className="illustration-days">{['M', 'T', 'W', 'T', 'F'].map((day, index) => <span key={index}>{day}</span>)}</div>
+        <div className="illustration-heading"><span className="illustration-icon"><Icon name="calendar" /></span><span>{t("overview.aWellPlannedWeek")}</span><span className="illustration-check"><Icon name="check" size={14} /></span></div>
+        <div className="illustration-days">{(['overview.monday', 'overview.tuesday', 'overview.wednesday', 'overview.thursday', 'overview.friday'] as const).map((day, index) => <span key={index}>{t(day)}</span>)}</div>
         <div className="illustration-grid">{Array.from({ length: 15 }, (_, index) => <span key={index} className={`illustration-cell illustration-cell--${index % 4}`} />)}</div>
-        <div className="illustration-footer"><span className="illustration-avatars"><i>AB</i><i>MK</i><i>JD</i></span><span>People and plans, together</span></div>
+        <div className="illustration-footer"><span className="illustration-avatars"><i>{t("overview.ab")}</i><i>{t("overview.mk")}</i><i>{t("overview.jd")}</i></span><span>{t("overview.peopleAndPlansTogether")}</span></div>
       </div>
     </section>
     <section className="overview-section" aria-labelledby="areas-title">
-      <div className="section-heading"><h2 id="areas-title">Everything has its place</h2><span>Explore your workspace</span></div>
+      <div className="section-heading"><h2 id="areas-title">{t("overview.everythingHasItsPlace")}</h2><span>{t("overview.exploreYourWorkspace")}</span></div>
       <div className="area-grid">{areas.map(area => <Card className="area-card" key={area.path}>
         <span className="area-card__icon"><Icon name={area.icon} size={24} /></span>
-        <h3>{area.title}</h3><p>{area.description}</p>
-        <Link to={area.path}>{area.label}<Icon name="arrow" size={17} /></Link>
+        <h3>{t(area.title)}</h3><p>{t(area.description)}</p>
+        <Link to={area.path}>{t(area.label)}<Icon name="arrow" size={17} /></Link>
       </Card>)}</div>
     </section>
     <section className="overview-section" aria-labelledby="getting-started-title">
-      <div className="section-heading"><h2 id="getting-started-title">Getting started</h2><Badge>Planned workflow</Badge></div>
-      <Card className="getting-started"><ol>{steps.map((step, index) => <li key={step.title}>
-        <span className="step-number">0{index + 1}</span><div><h3>{step.title}</h3><p>{step.description}</p></div>
-        <Link to={step.path} className="step-link" aria-label={`Explore: ${step.title}`}><Icon name="arrow" /></Link>
+      <div className="section-heading"><h2 id="getting-started-title">{t("overview.gettingStarted")}</h2><Badge>{t("overview.plannedWorkflow")}</Badge></div>
+      <Card className="getting-started"><ol>{steps.map((step, index) => <li key={t(step.title)}>
+        <span className="step-number">{t("overview.stepNumber", { number: String(index + 1).padStart(2, '0') })}</span><div><h3>{t(step.title)}</h3><p>{t(step.description)}</p></div>
+        <Link to={step.path} className="step-link" aria-label={t("overview.exploreTitle", { title: t(step.title) })}><Icon name="arrow" /></Link>
       </li>)}</ol></Card>
     </section>
-    <Dialog open={guideOpen} onClose={() => setGuideOpen(false)} title="How planning fits together"
-      description="Build a shared schedule around your team’s working arrangements."
-      footer={<Button onClick={() => setGuideOpen(false)}>Got it</Button>}>
-      <ol className="guide-steps">{steps.map(step => <li key={step.title}><h3>{step.title}</h3><p>{step.description}</p></li>)}</ol>
-      <p className="field-hint">Business tools are planned. For now, you can explore the workspace and its sections.</p>
+    <Dialog open={guideOpen} onClose={() => setGuideOpen(false)} title={t("overview.howPlanningFitsTogether")}
+      description={t("overview.buildASharedScheduleAroundYourTeamSWorking")}
+      footer={<Button onClick={() => setGuideOpen(false)}>{t("overview.gotIt")}</Button>}>
+      <ol className="guide-steps">{steps.map(step => <li key={t(step.title)}><h3>{t(step.title)}</h3><p>{t(step.description)}</p></li>)}</ol>
+      <p className="field-hint">{t("overview.businessToolsArePlannedForNowYouCanExplore")}</p>
     </Dialog>
   </>;
 }

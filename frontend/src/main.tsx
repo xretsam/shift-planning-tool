@@ -1,3 +1,4 @@
+import { translate as t } from './shared/i18n/i18n.ts';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
@@ -7,13 +8,16 @@ import {
   createAppServices,
 } from './app/services/createAppServices';
 
+document.documentElement.lang = 'en';
+document.title = t('common.brand');
+
 const rootElement = document.getElementById('root');
-if (!rootElement) throw new Error('Root element was not found');
+if (!rootElement) throw new Error(t("common.rootElementWasNotFound"));
 const root = createRoot(rootElement);
 
 async function bootstrap(): Promise<void> {
   root.render(<main className="auth-page"><div className="auth-card card" role="status">
-    <h1>Starting your session</h1><p>Connecting to your workspace…</p>
+    <h1>{t("common.startingYourSession")}</h1><p>{t("common.connectingToYourWorkspace")}</p>
   </div></main>);
 
   const services =
@@ -32,7 +36,7 @@ async function bootstrap(): Promise<void> {
 }
 void bootstrap().catch(error => {
   console.error(
-    'Application bootstrap failed',
+    t("common.applicationBootstrapFailed"),
     error,
   );
 

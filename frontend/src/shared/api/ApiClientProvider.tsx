@@ -1,3 +1,4 @@
+import { translate as t } from '../i18n/i18n.ts';
 import {
   createContext,
   useContext,
@@ -31,7 +32,7 @@ export function useApiClient(): ApiClient {
 
   if (client === null) {
     throw new Error(
-      'useApiClient must be used inside ApiClientProvider',
+      t("common.useapiclientMustBeUsedInsideApiclientprovider"),
     );
   }
 

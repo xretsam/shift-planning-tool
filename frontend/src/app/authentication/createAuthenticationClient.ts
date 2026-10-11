@@ -1,3 +1,4 @@
+import { translate as t } from '../../shared/i18n/i18n.ts';
 import type {
   AuthenticationClient,
   AuthenticationMode,
@@ -19,7 +20,7 @@ function requireEnvironmentValue(
 
   if (!normalized) {
     throw new Error(
-      `Required environment variable ${name} is missing`,
+      t("authentication.requiredEnvironmentVariableNameIsMissing", { name: name }),
     );
   }
 
@@ -55,7 +56,7 @@ export function createAuthenticationClient():
     case 'stub':
       if (import.meta.env.PROD) {
         throw new Error(
-          'Stub authentication cannot be enabled in production',
+          t("authentication.stubAuthenticationCannotBeEnabledInProduction"),
         );
       }
 
@@ -74,7 +75,7 @@ export function createAuthenticationClient():
 
     default:
       throw new Error(
-        `Unsupported authentication mode: ${mode}`,
+        t("authentication.unsupportedAuthenticationModeMode", { mode: mode }),
       );
   }
 }

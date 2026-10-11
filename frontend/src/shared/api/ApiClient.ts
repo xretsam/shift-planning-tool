@@ -1,3 +1,4 @@
+import { translate as t } from '../i18n/i18n.ts';
 import type {
     RequestAuthenticator,
 } from '../../app/authentication/AuthenticationClient';
@@ -127,12 +128,12 @@ export class ApiClient {
 
             return new ApiError(
                 body.message ??
-                    `API request failed with status ${response.status}`,
+                    t("common.apiRequestFailedWithStatusStatus", { status: response.status }),
                 response.status, body.errorCode, body.validationErrors,
             );
         } catch {
             return new ApiError(
-                `API request failed with status ${response.status}`,
+                t("common.apiRequestFailedWithStatusStatus", { status: response.status }),
                 response.status,
             );
         }

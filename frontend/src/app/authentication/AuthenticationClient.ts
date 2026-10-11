@@ -1,3 +1,4 @@
+import { translate as t } from '../../shared/i18n/i18n.ts';
 export type AuthenticationMode = 'keycloak' | 'stub';
 
 export interface AuthenticationIdentity {
@@ -43,7 +44,7 @@ export interface AuthenticationClient
 }
 
 export class AuthenticationRequiredError extends Error {
-  constructor(message = 'Authentication is required') {
+  constructor(message = t("authentication.authenticationIsRequired")) {
     super(message);
     this.name = 'AuthenticationRequiredError';
   }

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
     Navigate,
     Outlet,
@@ -15,13 +16,14 @@ interface LoginLocationState {
 }
 
 export function ProtectedRoute() {
+  const { t } = useTranslation();
     const { authenticated, signingOut } =
     useAuthentication();
 
     const location = useLocation();
 
     if (signingOut) return <main className="auth-page"><div className="auth-card card" role="status">
-        <h1>Signing you out</h1><p>Closing your session…</p>
+        <h1>{t("authentication.signingYouOut")}</h1><p>{t("authentication.closingYourSession")}</p>
     </div></main>;
 
     if (!authenticated) {

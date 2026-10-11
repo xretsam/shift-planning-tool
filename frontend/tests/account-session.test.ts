@@ -139,11 +139,11 @@ test('account failures distinguish provisioning, inactivity, identity conflicts 
   assert.equal(accountAccessIssue(new AuthenticationRequiredError()).title, 'Your session has ended');
 });
 
-test('language preference respects backend limits and trims before saving', () => {
-  assert.equal(preferredLanguageSchema.parse(' ru '), 'ru');
-  assert.equal(preferredLanguageSchema.parse('en-US'), 'en-US');
+test('language preference accepts only available UI languages', () => {
+  assert.equal(preferredLanguageSchema.parse(' en '), 'en');
+  assert.equal(preferredLanguageSchema.safeParse('ru').success, false);
+  assert.equal(preferredLanguageSchema.safeParse('en-US').success, false);
   assert.equal(preferredLanguageSchema.safeParse('  ').success, false);
-  assert.equal(preferredLanguageSchema.safeParse('12345678901').success, false);
 });
 
 test('login destinations preserve internal query strings and reject external destinations and auth loops', () => {

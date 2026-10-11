@@ -1,3 +1,5 @@
+import { validationMessage, valueLabel } from '../../../shared/i18n/messages';
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../../shared/api/ApiClientProvider';
@@ -17,6 +19,7 @@ interface RecordEditorProps {
 }
 
 export function RecordEditor({ resource, record, formId, pending, errors, sessionKey, onSubmit }: RecordEditorProps) {
+  const { t } = useTranslation();
   const api = useApiClient();
   const [values, setValues] = useState(() => getFormValues(resource, record));
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
@@ -50,40 +53,39 @@ export function RecordEditor({ resource, record, formId, pending, errors, sessio
     if (pending || lookupLoading || lookupError || !resource.schema) return;
     const result = resource.schema.safeParse(values);
     if (!result.success) {
-      setLocalErrors(Object.fromEntries(result.error.issues.map(issue => [String(issue.path[0] ?? ''), issue.message])));
+      setLocalErrors(Object.fromEntries(result.error.issues.map(issue => [String(issue.path[0] ?? ''), validationMessage(issue.message)])));
       return;
     }
     setLocalErrors({});
     onSubmit(result.data);
   }}>
     {(resource.key === 'users' || resource.key === 'contracts') && <Alert>
-      Changes to account status, department, or contract eligibility can cancel future assignments.
-    </Alert>}
-    {resource.key === 'shifts' && <p className="field-hint editor-note">Timing changes depend on shift state and assignment history. The backend checks eligibility again when saving.</p>}
-    {lookupLoading && <p role="status" className="field-hint editor-note">Loading available choices…</p>}
-    {lookupError && <Alert tone="error">Unable to load editing choices. Close the dialog and try again.</Alert>}
+      {t("admin.changesToAccountStatusDepartmentOrContractEligibilityCan")}</Alert>}
+    {resource.key === 'shifts' && <p className="field-hint editor-note">{t("admin.timingChangesDependOnShiftStateAndAssignmentHistory")}</p>}
+    {lookupLoading && <p role="status" className="field-hint editor-note">{t("admin.loadingAvailableChoices")}</p>}
+    {lookupError && <Alert tone="error">{t("admin.unableToLoadEditingChoicesCloseTheDialogAnd")}</Alert>}
     <fieldset className="editor-fields" disabled={pending || Boolean(lookupLoading) || Boolean(lookupError)}>
       {(resource.fields ?? []).map(field => {
-        const error = localErrors[field.key] ?? errors[field.key];
+        const error = localErrors[field.key] ?? (errors[field.key] ? validationMessage(errors[field.key]) : undefined);
         const value = values[field.key];
         const timingLocked = resource.key === 'shifts'
           && ((field.key === 'shiftTypeId' && record.status !== 'DRAFT')
             || (['shiftTypeId', 'date'].includes(field.key) && (history.data?.totalElements ?? 0) > 0));
-        const hint = timingLocked ? 'Locked by shift state or assignment history.' : field.hint;
+        const hint = timingLocked ? t("admin.lockedByShiftStateOrAssignmentHistory") : field.hint ? t(field.hint) : undefined;
         if (field.type === 'checkbox') return <div className="checkbox-field" key={field.key}>
-          <label><input type="checkbox" checked={Boolean(value)} onChange={event => change(field.key, event.target.checked)} />{field.label}</label>
+          <label><input type="checkbox" checked={Boolean(value)} onChange={event => change(field.key, event.target.checked)} />{t(field.label)}</label>
           {error && <p className="field-error" role="alert">{error}</p>}
         </div>;
         if (field.type === 'permissions') return <fieldset key={field.key} className="permission-fields">
-          <legend>{field.label}</legend>
+          <legend>{t(field.label)}</legend>
           <div className="permission-grid">{permissions.map(permission => <label key={permission}>
             <input type="checkbox" checked={Array.isArray(value) && value.includes(permission)} onChange={event => {
               const selected = Array.isArray(value) ? value : [];
               change(field.key, event.target.checked ? [...selected, permission] : selected.filter(entry => entry !== permission));
-            }} />{permission.replaceAll('_', ' ').toLowerCase()}
+            }} />{valueLabel(permission)}
           </label>)}</div>{error && <p className="field-error" role="alert">{error}</p>}
         </fieldset>;
-        const props = { label: field.label, name: field.key, required: field.required, hint, error,
+        const props = { label: t(field.label), name: field.key, required: field.required, hint, error,
           value: String(value ?? ''), disabled: timingLocked,
           onChange: (event: { target: { value: string } }) => change(field.key, event.target.value) };
         if (field.type === 'select') {
@@ -91,11 +93,11 @@ export function RecordEditor({ resource, record, formId, pending, errors, sessio
           const choices = lookup?.filter(entry => field.lookup !== 'shift-types'
             || entry.id === record.shiftTypeId || (entry.departmentId === record.departmentId && entry.active === true));
           return <SelectField key={field.key} {...props}>
-            <option value="">Choose {field.label.toLowerCase()}</option>
+            <option value="">{t("admin.chooseField", { field: t(field.label) })}</option>
             {field.lookup ? <>
-              {choices?.map(entry => <option key={entry.id} value={entry.id}>{String(entry.name)} (#{entry.id})</option>)}
-              {value && !choices?.some(entry => String(entry.id) === value) && <option value={String(value)}>Current selection (#{String(value)})</option>}
-            </> : field.options?.map(option => <option key={option} value={option}>{option.replaceAll('_', ' ')}</option>)}
+              {choices?.map(entry => <option key={entry.id} value={entry.id}>{t("admin.choiceId", { name: String(entry.name), id: entry.id })}</option>)}
+              {value && !choices?.some(entry => String(entry.id) === value) && <option value={String(value)}>{t("admin.currentSelectionId", { id: String(value) })}</option>}
+            </> : field.options?.map(option => <option key={option} value={option}>{valueLabel(option)}</option>)}
           </SelectField>;
         }
         if (field.type === 'textarea') return <TextareaField key={field.key} {...props} maxLength={field.maxLength} className="editor-textarea" />;

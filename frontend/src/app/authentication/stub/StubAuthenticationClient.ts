@@ -1,3 +1,4 @@
+import { translate as t } from '../../../shared/i18n/i18n.ts';
 import { BaseAuthenticationClient } from '../BaseAuthenticationClient.ts';
 import {
     AuthenticationRequiredError,
@@ -51,7 +52,7 @@ extends BaseAuthenticationClient {
     ): Promise<void> {
         if (!this.active) {
             throw new AuthenticationRequiredError(
-                'Stub authentication is disabled',
+                t("authentication.stubAuthenticationIsDisabled"),
             );
         }
 

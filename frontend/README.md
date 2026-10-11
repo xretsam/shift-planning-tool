@@ -27,12 +27,12 @@ Keycloak development accounts use the password configured in
 `KEYCLOAK_DEV_USER_PASSWORD` in the root `.env`.
 
 From `frontend/`, copy the mode templates once if the local files do not exist,
-install dependencies with `npm ci`, then start the matching mode:
+install dependencies, then start the matching mode:
 
 ```sh
 cp -n .env.stub.example .env.stub.local
 cp -n .env.keycloak.example .env.keycloak.local
-npm ci
+npm ci --legacy-peer-deps
 npm run dev:stub
 # Or, with the local Keycloak service running:
 npm run dev:keycloak
@@ -56,6 +56,10 @@ npm run build
 npm run lint
 npm test
 ```
+
+The dependency install currently needs `--legacy-peer-deps` because the existing
+OpenAPI generator declares a TypeScript 5 peer while this project uses TypeScript 6.
+The compiler version is unchanged.
 
 The regression tests use Node's built-in test runner and TypeScript type stripping;
 run them with Node 22 or newer.
@@ -121,13 +125,47 @@ The shell includes a skip link, focus management on route changes, visible keybo
 focus, and a modal navigation drawer on narrow screens. Status badges use text
 alongside color. Preserve these behaviors when adding feature components.
 
+## Internationalization
+
+All application-owned visible text is in `src/shared/i18n/locales/en.json`:
+navigation, pages, forms, validation, dialogs, accessibility labels, and errors.
+The catalog uses flat dotted keys. `i18n.ts` initializes bundled English resources
+synchronously, so authentication and startup screens also have translations.
+TypeScript checks translation keys through `i18next.d.ts`.
+
+Use `useTranslation()` in React components and call `t('account.title')`. Outside
+React, use `translate` from `shared/i18n/i18n.ts`. Static resource and navigation
+configuration stores translation keys; translate them when rendering. Use full
+messages with interpolation rather than joining translated sentence fragments.
+Counts use i18next plural forms, and rich text uses `Trans`.
+
+`app/i18n/AccountLanguageSync.tsx` applies the backend account preference and updates
+`<html lang>`. English is the fallback. The profile dropdown and preference schema
+share the registry in `shared/i18n/languages.ts`.
+
+To add a language, create its catalog with the same keys, register its resources in
+`i18n.ts`, add its code to `supportedLanguageCodes`, and add the language's display
+name to the catalogs. Test unsupported preferences, plural forms, interpolation,
+and layouts with longer translated text before enabling the language.
+
+Backend enum values and request payloads retain their API values. Known field and
+enum labels are translated for display. Unknown fields, custom role names, personal
+names, notes, and stored notification content keep their original values. Backend
+error codes map to translated messages; field errors without machine-readable
+codes remain server-provided text. Keycloak's own login screens are localized
+through identity-provider configuration.
+
+The i18n tests cover English fallback, key coverage, plurals, schema and API errors,
+record formatting, and a scan for untranslated JSX text and accessibility labels.
+
 ## Account and Session
 
 `/profile` displays the backend account's name, email, personnel number, job title,
 department, and assigned roles. The header account link also opens this page.
-Language preferences are trimmed, validated against the backend's ten-character
-limit, and saved through `PATCH /api/users/me/language`. The UI remains in English;
-saving a language preference does not add translations.
+Language selection uses a dropdown of available translations and is saved through
+`PATCH /api/users/me/language`. English is currently the only available language.
+Previously saved unsupported languages fall back to English without an automatic
+backend update; the user can explicitly save English.
 
 The workspace loads only after `/api/users/me` returns an active account. Inactive,
 unprovisioned, or conflicting identities receive an explanation with retry and

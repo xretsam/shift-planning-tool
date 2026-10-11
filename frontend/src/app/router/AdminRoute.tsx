@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router-dom';
 import { useCurrentUser } from '../session/useCurrentUser';
 import { PageHeader } from '../../shared/components/layout/PageHeader';
@@ -6,13 +7,14 @@ import { EmptyState } from '../../shared/components/ui/EmptyState';
 import { Button } from '../../shared/components/ui/Button';
 
 export function AdminRoute() {
+  const { t } = useTranslation();
   const account = useCurrentUser();
-  if (account.isPending) return <p role="status">Checking administrator access…</p>;
-  if (account.isError) return <Card><EmptyState icon="shield" title="Unable to verify access"
-    description="Your application account could not be loaded. Check that the backend is available and try again."
-    action={<Button onClick={() => { void account.refetch(); }}>Retry</Button>} /></Card>;
-  if (!account.isAdmin) return <><PageHeader title="Administrator access required" />
-    <Card><EmptyState icon="shield" title="This workspace is restricted"
-      description="Only a system administrator can use the admin data viewer." /></Card></>;
+  if (account.isPending) return <p role="status">{t("common.checkingAdministratorAccess")}</p>;
+  if (account.isError) return <Card><EmptyState icon="shield" title={t("common.unableToVerifyAccess")}
+    description={t("common.yourApplicationAccountCouldNotBeLoadedCheckThat")}
+    action={<Button onClick={() => { void account.refetch(); }}>{t("common.retry")}</Button>} /></Card>;
+  if (!account.isAdmin) return <><PageHeader title={t("common.administratorAccessRequired")} />
+    <Card><EmptyState icon="shield" title={t("common.thisWorkspaceIsRestricted")}
+      description={t("common.onlyASystemAdministratorCanUseTheAdminData")} /></Card></>;
   return <Outlet />;
 }

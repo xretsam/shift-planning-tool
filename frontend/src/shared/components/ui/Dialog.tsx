@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Button } from './Button';
 import { Icon } from './Icon';
@@ -13,6 +14,7 @@ interface DialogProps {
 }
 
 export function Dialog({ open, onClose, title, description, children, footer, busy = false }: DialogProps) {
+  const { t } = useTranslation();
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
@@ -28,7 +30,7 @@ export function Dialog({ open, onClose, title, description, children, footer, bu
     onClick={event => { if (!busy && event.target === event.currentTarget) onClose(); }}>
     <div className="dialog__content">
       <div className="dialog__header"><h2 id={`${id}-title`}>{title}</h2>
-        <Button variant="ghost" size="sm" onClick={onClose} disabled={busy} aria-label="Close dialog"><Icon name="close" /></Button>
+        <Button variant="ghost" size="sm" onClick={onClose} disabled={busy} aria-label={t("common.closeDialog")}><Icon name="close" /></Button>
       </div>
       {description && <p id={`${id}-description`} className="dialog__description">{description}</p>}
       {children}

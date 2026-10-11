@@ -1,12 +1,14 @@
+import { supportedLanguageCodes } from '../../../shared/i18n/languages.ts';
+import '../../../shared/i18n/validation.ts';
+import { translate as t } from '../../../shared/i18n/i18n.ts';
 import { z } from 'zod';
 
 export const preferredLanguageSchema = z.string().trim()
-  .min(1, 'Enter a language code.')
-  .max(10, 'Use a language code with at most 10 characters.');
+  .pipe(z.enum(supportedLanguageCodes, { error: 'validation.supportedLanguage' }));
 
 export function roleLabel(role: string) {
   const labels: Record<string, string> = {
-    SYSTEM_ADMIN: 'System administrator', DEPARTMENT_HEAD: 'Department head', EMPLOYEE: 'Employee',
+    SYSTEM_ADMIN: t("account.systemAdministrator"), DEPARTMENT_HEAD: t("account.departmentHead"), EMPLOYEE: t("account.employee"),
   };
   return labels[role] ?? role;
 }

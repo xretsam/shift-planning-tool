@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuthentication } from '../../app/authentication/useAuthentication';
@@ -11,6 +12,7 @@ import { Icon } from '../../shared/components/ui/Icon';
 interface LoginLocationState { from?: string; authenticationFailed?: boolean; }
 
 export function LoginPage() {
+  const { t } = useTranslation();
   const { mode, authenticated, login, sessionExpired } = useAuthentication();
   const location = useLocation();
   const [loginPending, setLoginPending] = useState(false);
@@ -27,25 +29,25 @@ export function LoginPage() {
     saveAuthenticationReturnPath(returnPath);
     try {
       await login({ redirectUri: `${window.location.origin}${paths.authenticationCallback}` });
-    } catch (error) {
+    } catch {
       setLoginPending(false);
-      setLoginError(error instanceof Error ? error.message : 'Authentication failed. Please try again.');
+      setLoginError(t("authentication.authenticationFailedPleaseTryAgain"));
     }
   }
 
   return <main className="auth-page">
     <Card className="auth-card">
-      <div className="auth-brand"><span className="brand__mark"><Icon name="calendar" size={23} /></span>Shift Planning</div>
-      <h1>Welcome to your workspace</h1>
-      <p>Sign in to keep your people and their plans together.</p>
-      {sessionExpired && <Alert>Your session has ended. Sign in again to continue where you left off.</Alert>}
-      {authenticationFailed && <Alert tone="error">Sign-in wasn’t completed. Please try again.</Alert>}
+      <div className="auth-brand"><span className="brand__mark"><Icon name="calendar" size={23} /></span>{t("common.brand")}</div>
+      <h1>{t("authentication.welcomeToYourWorkspace")}</h1>
+      <p>{t("authentication.signInToKeepYourPeopleAndTheirPlans")}</p>
+      {sessionExpired && <Alert>{t("authentication.yourSessionHasEndedSignInAgainToContinue")}</Alert>}
+      {authenticationFailed && <Alert tone="error">{t("authentication.signInWasnTCompletedPleaseTryAgain")}</Alert>}
       {loginError && <Alert tone="error">{loginError}</Alert>}
       <Button onClick={() => { void handleLogin(); }} loading={loginPending}>
-        {loginPending ? 'Signing in…' : mode === 'stub' ? 'Continue with development account' : 'Sign in'}
+        {loginPending ? t("authentication.signingIn") : mode === 'stub' ? t("authentication.continueWithDevelopmentAccount") : t("authentication.signIn")}
         {!loginPending && <Icon name="arrow" size={18} />}
       </Button>
-      <p className="auth-footer">{mode === 'stub' ? 'Local development workspace' : 'Use your organization account to continue.'}</p>
+      <p className="auth-footer">{mode === 'stub' ? t("authentication.localDevelopmentWorkspace") : t("authentication.useYourOrganizationAccountToContinue")}</p>
     </Card>
   </main>;
 }

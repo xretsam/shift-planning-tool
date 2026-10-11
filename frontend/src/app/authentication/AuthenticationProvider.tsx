@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { createContext, useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { AuthenticationClient, AuthenticationRedirectOptions, AuthenticationSnapshot } from './AuthenticationClient';
@@ -14,6 +15,7 @@ export interface AuthenticationContextValue extends AuthenticationSnapshot {
 export const AuthenticationContext = createContext<AuthenticationContextValue | null>(null);
 
 export function AuthenticationProvider({ client, children }: PropsWithChildren<{ client: AuthenticationClient }>) {
+  const { t } = useTranslation();
   const queries = useQueryClient();
   const [snapshot, setSnapshot] = useState(client.getSnapshot);
   const [sessionExpired, setSessionExpired] = useState(false);
@@ -43,12 +45,12 @@ export function AuthenticationProvider({ client, children }: PropsWithChildren<{
     try {
       await client.logout(options);
     } catch {
-      setLogoutError('We couldn’t sign you out. Please try again.');
+      setLogoutError(t("authentication.weCouldnTSignYouOutPleaseTryAgain"));
     } finally {
       signingOutRef.current = false;
       setSigningOut(false);
     }
-  }, [client, queries]);
+  }, [client, queries, t]);
 
   const value = useMemo(() => ({ ...snapshot, sessionExpired, signingOut, logoutError, login, logout }),
     [snapshot, sessionExpired, signingOut, logoutError, login, logout]);
