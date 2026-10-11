@@ -1,5 +1,6 @@
 package com.example.shiftplanningtool.shift.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -19,6 +20,7 @@ public class CreateShiftRequest {
     private Long shiftTypeId;
 
     @NotNull
+    @Schema(description = "Scheduling date in UTC; do not convert this date using the browser timezone")
     private LocalDate date;
 
     @NotNull

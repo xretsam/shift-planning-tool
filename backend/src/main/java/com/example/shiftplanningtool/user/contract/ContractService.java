@@ -19,6 +19,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.Clock;
 import java.util.List;
 
 @Service
@@ -32,6 +33,7 @@ public class ContractService {
     private final ApplicationEventPublisher eventPublisher;
     private final AuthorizationService authorizationService;
     private final ContractAccessPolicy contractAccessPolicy;
+    private final Clock clock;
 
     public ContractResponse createContract(CreateContractRequest request) {
         authorizationService.requirePermission(Permission.USER_EDIT);
@@ -143,12 +145,11 @@ public class ContractService {
         authorizationService.requirePermission(Permission.USER_VIEW);
 
         User actor = authorizationService.getCurrentUser();
-        ContractFilterRequest scopedFilter = contractAccessPolicy.applyViewScope(actor, filter);
 
         validatePageable(pageable);
 
         var page = contractRepository.findAll(
-                        ContractSpecifications.withFilters(scopedFilter),
+                        ContractSpecifications.withFilters(filter).and(contractAccessPolicy.viewScope(actor)),
                         pageable
                 )
                 .map(contractMapper::toResponse);
@@ -165,7 +166,7 @@ public class ContractService {
 
         contractAccessPolicy.ensureCanViewUserContract(actor, targetUser);
 
-        LocalDate targetDate = date != null ? date : LocalDate.now();
+        LocalDate targetDate = date != null ? date : LocalDate.now(clock);
 
         Contract contract = contractRepository
                 .findFirstByUserIdAndStatusAndValidFromLessThanEqualAndValidToGreaterThanEqual(

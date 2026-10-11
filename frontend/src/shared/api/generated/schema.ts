@@ -527,6 +527,13 @@ export interface components {
             departmentId?: number;
             departmentName?: string;
             roles?: string[];
+            /** @description Union of permissions granted by the user's application roles, independent of the identity provider */
+            permissions: ("USER_VIEW_ALL" | "USER_VIEW" | "USER_CREATE" | "USER_EDIT_ALL" | "USER_EDIT" | "USER_ACTIVATE" | "USER_DEACTIVATE" | "ROLE_VIEW" | "ROLE_ASSIGN" | "ROLE_CREATE" | "ROLE_EDIT" | "ROLE_DELETE" | "DEPARTMENT_VIEW" | "DEPARTMENT_EDIT" | "DEPARTMENT_ASSIGN_MANAGER" | "SHIFT_VIEW_ALL" | "SHIFT_EDIT_ALL" | "SHIFT_ASSIGN_ALL" | "SHIFT_VIEW" | "SHIFT_ASSIGN" | "SHIFT_EDIT" | "AUDIT_LOG_VIEW" | "SYSTEM_ADMIN")[];
+            /**
+             * Format: int32
+             * @description Highest role management level this user may assign; role operations also require their corresponding permission
+             */
+            maxAssignableRoleLevel: number;
             email?: string;
             /** Format: int32 */
             personnelId?: number;
@@ -539,7 +546,10 @@ export interface components {
         UpdateShiftRequest: {
             /** Format: int64 */
             shiftTypeId?: number;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description Scheduling date in UTC; do not convert this date using the browser timezone
+             */
             date?: string;
             /** Format: int32 */
             requiredWorkers?: number;
@@ -556,15 +566,32 @@ export interface components {
             shiftTypeName?: string;
             shiftTypeDescription?: string;
             colorCode?: string;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description Scheduling date in UTC
+             */
             date?: string;
+            /** @description Start wall time in UTC */
             startTime?: string;
             /** Format: int32 */
             durationMinutes?: number;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description Shift start instant with an explicit UTC offset
+             * @example 2026-10-11T22:00:00Z
+             */
             startDateTime?: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description Shift end instant with an explicit UTC offset; may be on the following date
+             * @example 2026-10-12T06:00:00Z
+             */
             endDateTime?: string;
+            /**
+             * @description Timezone used for scheduling dates and start times
+             * @enum {string}
+             */
+            timeZone: "UTC";
             /** Format: int32 */
             requiredWorkers?: number;
             /** @enum {string} */
@@ -577,6 +604,7 @@ export interface components {
             name?: string;
             description?: string;
             colorCode?: string;
+            /** @description Start wall time in UTC, supplied as HH:mm or HH:mm:ss */
             startTime?: string;
             /** Format: int32 */
             durationMinutes?: number;
@@ -591,7 +619,13 @@ export interface components {
             name?: string;
             description?: string;
             colorCode?: string;
+            /** @description Start wall time in UTC */
             startTime?: string;
+            /**
+             * @description Timezone used for start times
+             * @enum {string}
+             */
+            timeZone: "UTC";
             /** Format: int32 */
             durationMinutes?: number;
             active?: boolean;
@@ -683,7 +717,10 @@ export interface components {
             departmentId: number;
             /** Format: int64 */
             shiftTypeId: number;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description Scheduling date in UTC; do not convert this date using the browser timezone
+             */
             date: string;
             /** Format: int32 */
             requiredWorkers: number;
@@ -695,6 +732,7 @@ export interface components {
             name: string;
             description?: string;
             colorCode?: string;
+            /** @description Start wall time in UTC, supplied as HH:mm or HH:mm:ss */
             startTime: string;
             /** Format: int32 */
             durationMinutes: number;
@@ -714,12 +752,31 @@ export interface components {
             /** Format: int64 */
             departmentId?: number;
             departmentName?: string;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description Scheduling date in UTC
+             */
             shiftDate?: string;
             shiftTypeName?: string;
+            /** @description Start wall time in UTC */
             shiftStartTime?: string;
             /** Format: int32 */
             shiftDurationMinutes?: number;
+            /**
+             * Format: date-time
+             * @description Shift start instant with an explicit UTC offset
+             */
+            shiftStartDateTime?: string;
+            /**
+             * Format: date-time
+             * @description Shift end instant with an explicit UTC offset; may be on the following date
+             */
+            shiftEndDateTime?: string;
+            /**
+             * @description Timezone used for scheduling dates and start times
+             * @enum {string}
+             */
+            timeZone: "UTC";
             /** Format: int64 */
             assignedUserId?: number;
             assignedUserFullName?: string;

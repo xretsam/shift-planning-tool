@@ -1,5 +1,6 @@
 package com.example.shiftplanningtool.shift.type.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
@@ -21,6 +22,7 @@ public class UpdateShiftTypeRequest {
     @Size(max = 20)
     private String colorCode;
 
+    @Schema(description = "Start wall time in UTC, supplied as HH:mm or HH:mm:ss")
     private LocalTime startTime;
 
     @Min(1)

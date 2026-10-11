@@ -7,9 +7,9 @@ import com.example.shiftplanningtool.security.auth.EffectiveAuthorizationProfile
 import com.example.shiftplanningtool.security.auth.EffectiveAuthorizationProfileResolver;
 import com.example.shiftplanningtool.security.permission.Permission;
 import com.example.shiftplanningtool.user.User;
-import com.example.shiftplanningtool.user.contract.dto.ContractFilterRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.data.jpa.domain.Specification;
 
 @Component
 @RequiredArgsConstructor
@@ -59,20 +59,23 @@ public class ContractAccessPolicy {
         ensureSameDepartment(actor, targetUser, "You cannot manage contracts outside your department");
     }
 
-    public ContractFilterRequest applyViewScope(User actor, ContractFilterRequest filter) {
+    public Specification<Contract> viewScope(User actor) {
         EffectiveAuthorizationProfile profile = profileResolver.resolve(actor);
 
         if (overridePolicy.bypassAllChecks(profile)
                 || profile.getPermissions().contains(Permission.USER_VIEW_ALL)) {
-            return filter;
+            return (root, query, cb) -> cb.conjunction();
         }
 
-        ContractFilterRequest scoped = new ContractFilterRequest();
-        scoped.setUserId(filter.getUserId());
-        scoped.setStatus(filter.getStatus());
-        scoped.setContractType(filter.getContractType());
-
-        return scoped;
+        // Apply scope in SQL, before pagination and counting. Request filters can
+        // narrow this predicate but can never replace it.
+        if (actor.getDepartment() == null) {
+            if (actor.getId() == null) {
+                throw ApplicationException.of(ErrorCode.ACCESS_DENIED, "Account information is missing");
+            }
+            return ContractSpecifications.hasUserId(actor.getId());
+        }
+        return ContractSpecifications.hasDepartmentId(actor.getDepartment().getId());
     }
 
     private void ensureSameDepartment(User actor, User target, String message) {

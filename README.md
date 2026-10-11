@@ -137,6 +137,13 @@ http://localhost:8080/v3/api-docs/spt-api
 
 Protected endpoints require a valid Bearer access token.
 
+User responses include effective application `permissions` and
+`maxAssignableRoleLevel` for frontend access controls. Contract lists enforce
+department access in the database query before pagination. Scheduling dates and
+start times use UTC; shift and assignment start/end timestamps include explicit
+UTC offsets. See [frontend/README.md](frontend/README.md#backend-integration-contract)
+for request, response, and formatting conventions.
+
 ## Authentication
 
 The backend supports two authentication modes.

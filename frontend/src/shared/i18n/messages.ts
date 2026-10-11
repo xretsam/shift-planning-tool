@@ -1,5 +1,6 @@
 import { ApiError } from '../api/ApiClient.ts';
 import { i18n, translate, isTranslationKey } from './i18n.ts';
+import { formatSchedulingDateTime } from './scheduling.ts';
 
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
@@ -30,7 +31,12 @@ export function displayValue(value: unknown, field?: string): string {
   if (value == null || value === '') return translate('common.emptyValue');
   if (typeof value === 'boolean') return translate(value ? 'common.yes' : 'common.no');
   if (Array.isArray(value)) return value.map(entry => enumField ? valueLabel(String(entry)) : String(entry)).join(', ') || translate('common.emptyValue');
-  if (typeof value === 'string') return enumField ? valueLabel(value) : value;
+  if (typeof value === 'string') {
+    if (['startDateTime', 'endDateTime', 'shiftStartDateTime', 'shiftEndDateTime'].includes(field ?? '')) {
+      return formatSchedulingDateTime(value, i18n.resolvedLanguage);
+    }
+    return enumField ? valueLabel(value) : value;
+  }
   if (typeof value === 'number') return field === 'id' || field?.endsWith('Id') || field === 'personnelId'
     ? String(value) : new Intl.NumberFormat(i18n.resolvedLanguage).format(value);
   return JSON.stringify(value);

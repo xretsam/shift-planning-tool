@@ -108,7 +108,7 @@ export const resources: ResourceDefinition[] = [
     filters: [departmentFilter, { key: 'name', label: "admin.name" }, { ...activeFilter, label: "admin.active" }],
     fields: [
       { key: 'name', label: "admin.name", required: true, maxLength: 100 }, { key: 'description', label: "admin.description", type: 'textarea', maxLength: 255 },
-      { key: 'startTime', label: "admin.startTime", type: 'time', required: true },
+      { key: 'startTime', label: "admin.startTime", type: 'time', required: true, hint: 'admin.utcStartTimeHint' },
       { key: 'durationMinutes', label: "admin.durationInMinutes", type: 'number', min: 1, max: 1440, required: true },
       { key: 'colorCode', label: "admin.colorCode", maxLength: 20, hint: "admin.forExample206c52" },
       { key: 'active', label: "admin.active", type: 'checkbox' },
@@ -118,7 +118,7 @@ export const resources: ResourceDefinition[] = [
     filters: [departmentFilter, { key: 'status', label: "admin.status", type: 'select', options: ['DRAFT', 'OPEN', 'FILLED', 'CANCELLED'] }, ...dates],
     fields: [
       { key: 'shiftTypeId', label: "admin.shiftType", type: 'select', lookup: 'shift-types', required: true },
-      { key: 'date', label: "admin.date", type: 'date', required: true },
+      { key: 'date', label: "admin.date", type: 'date', required: true, hint: 'admin.utcScheduleDateHint' },
       { key: 'requiredWorkers', label: "admin.requiredWorkers", type: 'number', min: 1, required: true },
       { key: 'note', label: 'fields.note', type: 'textarea', maxLength: 500 },
     ], schema: editSchemas.shifts, method: 'PATCH' },

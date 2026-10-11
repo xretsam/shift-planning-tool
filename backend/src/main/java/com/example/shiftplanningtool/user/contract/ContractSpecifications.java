@@ -23,6 +23,10 @@ public final class ContractSpecifications {
         };
     }
 
+    public static Specification<Contract> hasDepartmentId(Long departmentId) {
+        return (root, query, cb) -> cb.equal(root.get("user").get("department").get("id"), departmentId);
+    }
+
     public static Specification<Contract> hasStatus(ContractStatus status) {
         return (root, query, cb) -> {
             if (status == null) {

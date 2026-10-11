@@ -115,6 +115,53 @@ TanStack Query is connected through `AppProviders`. Use feature query and mutati
 hooks for backend data, and invalidate affected queries after writes. Explicit
 sign-out cancels and clears cached queries.
 
+## Backend Integration Contract
+
+`UserResponse`, including `GET /api/users/me` and the language-preference update
+response, supplies `permissions` and `maxAssignableRoleLevel`. Permissions are the
+union of the account's backend application roles; the limit is the highest
+assignment threshold among those roles. These values do not depend on Keycloak or
+stub identity claims. A role's `managementLevel` must not exceed that limit when
+assigning or removing it, and `ROLE_ASSIGN` is also required.
+
+Use `hasPermission` and `canAssignRole` from `app/session/authorization.ts` when
+building feature navigation and actions. They require an active account and fail
+closed when authorization data is absent. Permission checks do not invent grants
+from role names or `SYSTEM_ADMIN`; scope overrides are separate backend policy.
+Record ownership, department scope, state, and role editing/deletion constraints
+still require their own checks. The backend decides whether each operation succeeds.
+
+Contract listing applies access scope in the backend database query, including
+pagination totals. Accounts with `USER_VIEW_ALL` or the system administrator scope
+can view all departments; other accounts are restricted to their department.
+An explicit `userId` filter narrows that scope and cannot widen it. Accounts without
+a department are limited to their own contracts. `USER_VIEW` is still required.
+
+Scheduling uses UTC. Shift `date`, shift type `startTime`, assignment `shiftDate`,
+and assignment `shiftStartTime` are UTC date/wall-time values. Submit date and time
+form strings unchanged; do not round-trip date-only strings through JavaScript
+`Date`. Shift `startDateTime`/`endDateTime` and assignment
+`shiftStartDateTime`/`shiftEndDateTime` include an explicit UTC offset (`Z`). Their
+responses and shift types also include `timeZone: "UTC"`. Use the supplied instants
+for comparisons and overnight shifts, and `formatSchedulingDateTime` from
+`shared/i18n/scheduling.ts` for display in the scheduling timezone. The admin viewer
+uses this formatter; it preserves offset-free legacy values as raw text.
+
+The backend's default date for `/api/contracts/active` also uses its UTC clock.
+Historical `createdAt`/`readAt` fields retain their existing offset-free wire format;
+they are not scheduling instants and the generic viewer continues to show them raw.
+
+Regenerate API types from the updated running backend with `npm run api:generate`.
+Alternatively, with Docker available, the backend integration test exports its real
+OpenAPI schema without changing the running app:
+
+```sh
+# From backend/:
+./mvnw -Dtest=FrontendIntegrationTest test
+# From frontend/:
+npx openapi-typescript ../backend/target/openapi.json -o src/shared/api/generated/schema.ts
+```
+
 ## Access and Accessibility
 
 The admin data link and route require an active backend account with the

@@ -1,6 +1,7 @@
 package com.example.shiftplanningtool.shift;
 
 import com.example.shiftplanningtool.shift.dto.ShiftResponse;
+import com.example.shiftplanningtool.time.SchedulingTime;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -18,8 +19,9 @@ public class ShiftMapper {
                 .date(shift.getDate())
                 .startTime(shift.getStartTime())
                 .durationMinutes(shift.getDurationMinutes())
-                .startDateTime(shift.getStartDateTime())
-                .endDateTime(shift.getEndDateTime())
+                .startDateTime(SchedulingTime.toResponse(shift.getStartDateTime()))
+                .endDateTime(SchedulingTime.toResponse(shift.getEndDateTime()))
+                .timeZone(SchedulingTime.TIME_ZONE)
                 .requiredWorkers(shift.getRequiredWorkers())
                 .status(shift.getStatus())
                 .note(shift.getNote())

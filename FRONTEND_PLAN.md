@@ -241,15 +241,20 @@ query hooks, components, and form schemas should live with their feature.
 
 ## Backend Integration Dependencies
 
-- [ ] Establish how the frontend receives effective permissions and role-assignment
-  thresholds. `/api/users/me` currently provides role names without these values;
-  extending the response would simplify consistent access controls.
-- [ ] Enforce department scope in contract listing. The current
-  `ContractAccessPolicy.applyViewScope` preserves filters without applying department
-  restrictions; filtering in the frontend alone cannot enforce access.
-- [ ] Agree on scheduling timezone semantics. Shift timestamps have no offset while
-  scheduling checks use a UTC clock, so browser conversion must follow an explicit
-  convention.
+- [x] Expose effective permissions and role-assignment thresholds in user responses,
+  including `/api/users/me`. The frontend uses the backend's permission union and
+  `maxAssignableRoleLevel`, independently of identity-provider role claims. Shared
+  access helpers are available; feature navigation and action guards remain planned.
+- [x] Enforce department scope in contract listing. The database query combines
+  the actor's scope with requested filters before pagination and counting. Users
+  without global view access see contracts in their department; users without a
+  department can see only their own. Individual contract access follows the existing
+  ownership/department policy.
+- [x] Define UTC scheduling semantics. Shift dates and shift-type start times are
+  UTC wall values; shift and assignment responses include offset-bearing start/end
+  instants and `timeZone: "UTC"`. Scheduling checks, seed dates, and the default
+  active-contract date use the scheduling clock. The frontend formats these instants
+  explicitly in UTC and keeps date-only form values unchanged.
 - [ ] Verify browser API access through backend CORS configuration or a development
   proxy, and configure authentication and API settings for production builds.
 

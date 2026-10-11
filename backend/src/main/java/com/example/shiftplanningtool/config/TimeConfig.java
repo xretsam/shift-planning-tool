@@ -1,5 +1,6 @@
 package com.example.shiftplanningtool.config;
 
+import com.example.shiftplanningtool.time.SchedulingTime;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -10,6 +11,6 @@ public class TimeConfig {
 
     @Bean
     public Clock clock() {
-        return Clock.systemUTC();
+        return Clock.system(SchedulingTime.OFFSET);
     }
 }
