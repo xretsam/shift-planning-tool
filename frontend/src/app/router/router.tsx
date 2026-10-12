@@ -3,8 +3,11 @@ import { LoginPage } from '../../pages/authentication/LoginPage';
 import { AuthenticationCallbackPage } from '../../pages/authentication/AuthenticationCallbackPage';
 import { HomePage } from '../../pages/HomePage';
 import { DepartmentsPage } from '../../pages/departments/DepartmentsPage';
+import { DepartmentDetailPage } from '../../pages/departments/DepartmentDetailPage';
 import { UsersPage } from '../../pages/users/UsersPage';
+import { UserDetailPage } from '../../pages/users/UserDetailPage';
 import { ContractsPage } from '../../pages/contracts/ContractsPage';
+import { ContractDetailPage } from '../../pages/contracts/ContractDetailPage';
 import { ShiftsPage } from '../../pages/shifts/ShiftsPage';
 import { PlannedPage } from '../../pages/PlannedPage';
 import { NotFoundPage } from '../../pages/errors/NotFoundPage';
@@ -26,9 +29,9 @@ export const router = createBrowserRouter([
     { element: <AccountRoute />, errorElement: <RouteErrorPage />, children: [
       { element: <AppLayout />, children: [
         { path: paths.root, element: <HomePage /> },
-        { element: <FeatureRoute feature="departments" />, children: [{ path: paths.departments, element: <DepartmentsPage /> }] },
-        { element: <FeatureRoute feature="users" />, children: [{ path: paths.users, element: <UsersPage /> }] },
-        { element: <FeatureRoute feature="contracts" />, children: [{ path: paths.contracts, element: <ContractsPage /> }] },
+        { element: <FeatureRoute feature="departments" />, children: [{ path: paths.departments, element: <DepartmentsPage /> }, { path: '/departments/:departmentId', element: <DepartmentDetailPage /> }] },
+        { element: <FeatureRoute feature="users" />, children: [{ path: paths.users, element: <UsersPage /> }, { path: '/users/:userId', element: <UserDetailPage /> }] },
+        { element: <FeatureRoute feature="contracts" />, children: [{ path: paths.contracts, element: <ContractsPage /> }, { path: '/contracts/:contractId', element: <ContractDetailPage /> }] },
         { element: <FeatureRoute feature="shifts" />, children: [{ path: paths.shifts, element: <ShiftsPage /> }] },
         { path: paths.profile, element: <ProfilePage /> },
         { element: <AdminRoute />, errorElement: <RouteErrorPage />, children: [{ path: paths.adminData, element: <AdminDataPage /> }] },

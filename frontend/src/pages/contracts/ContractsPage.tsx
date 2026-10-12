@@ -1,9 +1,16 @@
 import { useTranslation } from 'react-i18next';
-import { paths } from '../../app/router/paths';
-import { FeaturePlaceholder } from '../../shared/components/layout/FeaturePlaceholder';
+import { useSearchParams } from 'react-router-dom';
+import { useResourceDetail } from '../../app/api/useResourceQueries';
+import { PageHeader } from '../../shared/components/layout/PageHeader';
+import { ContractList } from '../../features/contracts/components/ContractList';
+import { ActiveContractPanel } from '../../features/contracts/components/ActiveContractPanel';
+import { routeId } from '../../shared/api/listState';
 
 export function ContractsPage() {
   const { t } = useTranslation();
-  return <FeaturePlaceholder title={t("navigation.contracts")} description={t("planned.keepWorkingArrangementsClearAndUpToDate")} icon="file"
-    capabilities={[t("planned.viewContractHistoryAndActiveContracts"), t("planned.manageWorkingHoursAndValidityDates"), t("planned.updateContractTypesAndStatuses")]} overviewPath={paths.root} />;
+  const [params] = useSearchParams();
+  const userId = routeId(params.get('userId') ?? undefined);
+  const owner = useResourceDetail('users', userId ?? 0, Boolean(userId));
+  return <><PageHeader eyebrow={t('navigation.organization')} title={t('navigation.contracts')} description={t('contracts.description')} />
+    <ContractList />{owner.isSuccess && <ActiveContractPanel employee={owner.data} />}</>;
 }

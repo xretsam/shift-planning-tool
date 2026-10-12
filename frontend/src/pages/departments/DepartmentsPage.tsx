@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { paths } from '../../app/router/paths';
 import { useCurrentUser } from '../../app/session/useCurrentUser';
 import { useResourceList } from '../../app/api/useResourceQueries';
 import { PageHeader } from '../../shared/components/layout/PageHeader';
@@ -39,7 +40,7 @@ export function DepartmentsPage() {
   }, [query.data, request, setParams]);
 
   const columns = [
-    { key: 'name', header: t('departments.nameLabel'), cell: (department: Department) => <span className="department-name"><Icon name="building" />{displayValue(department.name)}</span> },
+    { key: 'name', header: t('departments.nameLabel'), cell: (department: Department) => <Link className="department-name resource-link" to={paths.departmentDetail(department.id!)}><Icon name="building" />{displayValue(department.name)}</Link> },
     { key: 'id', header: t('admin.id'), cell: (department: Department) => displayValue(department.id, 'id') },
     ...(editable ? [{ key: 'actions', header: t('departments.actions'), cell: (department: Department) => <div className="department-actions">
       <Button variant="secondary" size="sm" disabled={!department.id} aria-label={t('departments.renameNamed', { name: department.name })}

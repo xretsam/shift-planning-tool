@@ -7,15 +7,31 @@ import { translate } from '../../shared/i18n/i18n';
 import { useAuthentication } from '../authentication/useAuthentication';
 import { useCurrentUser } from '../session/useCurrentUser';
 import { cacheSessionGeneration } from '../session/cacheSession';
-import { currentAccountKey, detailQuery, listQuery, isCurrentMutation, invalidateResourceChange, type QueryScope } from './resourceQueries';
+import { currentAccountKey, detailQuery, listQuery, resourceKeys, accessVersion, retryApiQuery, isCurrentMutation, invalidateResourceChange, type QueryScope } from './resourceQueries';
+import { canReadResource } from '../session/resourceAccess';
+import { allPages } from '../../shared/api/pagination';
+import { resourcePage, type ResourceResponses } from '../../shared/api/resourceApi';
 
-function useQueryScope() {
+export function useQueryScope() {
   const account = useCurrentUser();
   const auth = useAuthentication();
   const scope: QueryScope = { mode: auth.mode, subject: auth.identity?.subject ?? '',
     user: account.data ?? { active: false, permissions: [], maxAssignableRoleLevel: 0 } };
   return { scope, enabled: auth.authenticated && !auth.signingOut && account.isSuccess
     && typeof account.data?.id === 'number' && account.data.id > 0, api: useApiClient() };
+}
+
+export function useResourceOptions<K extends ResourceName>(resource: K, filters: ResourceListRequest<K>, enabled = true) {
+  const { scope, enabled: ready, api } = useQueryScope();
+  return useQuery({
+    queryKey: [...resourceKeys.resource(scope, resource), accessVersion(scope.user), 'options', filters],
+    enabled: ready && enabled && canReadResource(scope.user, resource), retry: retryApiQuery,
+    queryFn: ({ signal }) => {
+      if (!canReadResource(scope.user, resource)) throw new ApiError(translate('access.actionDenied'), 403, 'ACCESS_DENIED');
+      if (resource === 'roles') return api.get<ResourceResponses[K][]>('/api/roles', { signal });
+      return allPages((page, size, pageSignal) => resourcePage(api, resource, { ...filters, page, size }, pageSignal), signal);
+    },
+  });
 }
 
 export function useResourceList<K extends ResourceName>(resource: K, request: ResourceListRequest<K>, enabled = true) {

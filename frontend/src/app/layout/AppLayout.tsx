@@ -19,7 +19,8 @@ export function AppLayout() {
   const location = useLocation();
   const drawerRef = useRef<HTMLDialogElement>(null);
   const mainRef = useRef<HTMLElement>(null);
-  const title = t(navigationGroups.flatMap(group => group.items).find(item => item.path === location.pathname)?.label ?? 'errors.pageNotFound');
+  const title = t(navigationGroups.flatMap(group => group.items).find(item => item.path === location.pathname
+    || (item.path !== '/' && location.pathname.startsWith(`${item.path}/`)))?.label ?? 'errors.pageNotFound');
 
   useEffect(() => {
     document.title = t("navigation.titleShiftPlanning", { title: title });

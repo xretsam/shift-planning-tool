@@ -29,7 +29,8 @@ The application uses React, TypeScript, and Vite. It already contains:
 All planned sections have registered routes and styled placeholders. `/` opens the
 workspace overview. The admin data workspace loads and updates backend records
 and is restricted to active accounts with the backend `SYSTEM_ADMIN` role.
-Navigation and direct routes now check backend permissions. Dedicated feature pages remain planned. See
+Navigation and direct routes check backend permissions. Department, employee, and
+contract workflows are implemented; the remaining feature pages are planned. See
 [frontend/README.md](frontend/README.md) for component usage and organization.
 
 ## Access and Navigation
@@ -42,7 +43,8 @@ for enforcing authorization.
 - [x] Build a responsive application layout with working navigation, current-user
   information, and logout.
 - [x] Register routes for the planned screens.
-- [ ] Register relevant feature detail views.
+- [x] Register department, employee, and contract detail views. Add remaining detail
+  routes with their corresponding features.
 - [x] Provide a management entry point and a personal schedule entry point according
   to the user's access.
 - [x] Hide or disable unavailable navigation and admin actions, and handle denied
@@ -103,7 +105,8 @@ API: `/api/departments`.
 - [x] Create and rename departments.
 - [x] Delete departments with confirmation and display backend dependency errors,
   including departments that still contain employees.
-- [ ] Make department selection available in relevant management forms and filters.
+- [x] Make department selection available in employee forms and filters.
+- [x] Open a department details page from the list and show its attached employees.
 
 Implemented at `/departments`. Search, page number, and page size are shareable URL
 parameters. Reading requires `DEPARTMENT_VIEW`; create, rename, and delete controls
@@ -111,37 +114,56 @@ also require `DEPARTMENT_EDIT`. Forms validate trimmed names, display duplicate 
 field errors, and keep failed deletion dialogs open with the backend's explanation.
 Writes refresh affected resources, existing admin department lookups, and the
 current account's department name. Removing the last item on a page returns to the
-last remaining page. Department selection in upcoming employee and planning screens
-will use the same department API; the admin employee editor already supports it.
+last remaining page. Department details at `/departments/:departmentId` show a
+paginated directory fixed to that department, with links to employee details.
+Member lists require the actor's employee-view scope. The department selector
+fetches all permitted pages and is shared by employee forms; future planning forms
+can use the same department API.
 
 ## Employees
 
 API: `/api/users` and `/api/users/{userId}/roles/{roleId}`.
 
-- [ ] Display a paginated employee directory with supported filters: name, email,
+- [x] Display a paginated employee directory with supported filters: name, email,
   personnel ID, department, role, active status, and preferred language.
-- [ ] Create and edit employee details, including names, email, personnel ID,
+- [x] Create and edit employee details, including names, email, personnel ID,
   job title, department, and preferred language.
-- [ ] Activate and deactivate employees with appropriate confirmation.
-- [ ] Provide an employee detail screen containing profile information, contracts,
+- [x] Activate and deactivate employees with appropriate confirmation.
+- [x] Provide an employee detail screen containing profile information, contracts,
   assignments, and roles.
-- [ ] Assign and remove roles within the acting user's permitted role levels.
-- [ ] Restrict department changes and editable fields according to backend policies.
-- [ ] Explain that changes to employee status or department can affect future
+- [x] Assign and remove roles within the acting user's permitted role levels.
+- [x] Restrict department changes and editable fields according to backend policies.
+- [x] Explain that changes to employee status or department can affect future
   assignments, and refresh affected planning data after saving.
+
+Implemented at `/users` and `/users/:userId`. The directory preserves all supported
+filters and pagination in the URL. Employee details include roles, contract history,
+active-contract checks, and paginated assignment history when the actor can view
+that employee's assignments. Forms send only changed, permitted profile fields;
+status and role removals use confirmed actions. Creation uses the backend's
+identity-provider-neutral provisioning workflow, including stub mode.
 
 ## Contracts
 
 API: `/api/contracts`, including `/api/contracts/active`.
 
-- [ ] Display paginated contracts with employee, status, and contract-type filters.
-- [ ] Show contract history and the active contract for an employee and selected date.
-- [ ] Create, edit, and delete contracts.
-- [ ] Support full-time, part-time, temporary, and intern contracts; weekly days and
+- [x] Display paginated contracts with employee, status, and contract-type filters.
+- [x] Show contract history and the active contract for an employee and selected date.
+- [x] Create, edit, and delete contracts.
+- [x] Support full-time, part-time, temporary, and intern contracts; weekly days and
   hours; validity dates; and draft, active, expired, and terminated statuses.
-- [ ] Validate date ranges and show errors for overlapping active contracts.
-- [ ] Refresh affected assignments after contract changes, since eligibility changes
+- [x] Validate date ranges and show errors for overlapping active contracts.
+- [x] Refresh affected assignments after contract changes, since eligibility changes
   can automatically cancel future assignments.
+
+Implemented at `/contracts` and `/contracts/:contractId`, with employee-specific
+history on employee details. Contract editing resolves the employee's department
+because ContractResponse does not contain it. Global contract management uses
+`USER_EDIT_ALL` or system-administrator scope; it differs from the employee-update
+scope. Active-contract lookup defaults to today's UTC date, accepts a selected
+date, and treats an absent active contract as an empty result. Date-only values
+stay unchanged in requests. Contract and assignment filters on employee details
+use independent URL parameters.
 
 ## Shift Types
 

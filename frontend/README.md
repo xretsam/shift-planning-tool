@@ -1,9 +1,9 @@
 # Frontend UI Foundation
 
 The frontend uses React, TypeScript, and Vite. It provides an application shell,
-an overview, account preferences, department management, and placeholder screens
-for the remaining initial scope. An administrator data workspace also reads and
-updates backend records.
+an overview, account preferences, department, employee, and contract management,
+and placeholder screens for the remaining initial scope. An administrator data
+workspace also reads and updates backend records.
 
 ## Local Development
 
@@ -190,7 +190,8 @@ their corresponding backend view permission; the roles entry accepts any role
 management permission. Notifications and profile are available to active accounts.
 Managers get a shift-planning overview action; other users with `SHIFT_VIEW` get a
 personal-schedule action. Read-only shift access remains available with `SHIFT_VIEW`.
-Dedicated business screens remain planned placeholders.
+Shift planning, shift types, notifications, role administration, and audit screens
+remain planned placeholders.
 
 Admin resource choices require the resource's read permission. Edit and lifecycle
 controls also check operation permissions, known department scope, ownership,
@@ -280,8 +281,9 @@ Open `/admin/data` as the seeded administrator. The workspace supports:
   messages, and query refresh after changes.
 
 Notifications require a recipient ID and default to the current backend user.
-Record creation, deletion, and assigning employees to shifts or roles are left for
-the dedicated feature workflows. Contract and employee changes can invalidate
+Record creation, deletion, and role assignment use the dedicated department,
+employee, and contract workflows. Assigning employees to shifts remains part of
+the planned scheduling feature. Contract and employee changes can invalidate
 future assignments; the form explains this effect. Shift timing fields are locked
 when publication state or assignment history prevents changing them.
 
@@ -312,6 +314,53 @@ pagination controls. Writes use the shared mutation hook to recheck current acce
 invalidate related data and department choices, and refresh account information.
 All frontend-owned text is in the English translation catalog. Department tests
 cover validation, access, URL filters, HTTP writes, and error preservation.
+
+Department names open `/departments/:departmentId`, showing department information
+and a paginated employee directory constrained to that department. Users outside
+the actor's permitted employee-view scope are not fetched. Employee names link to
+their details. Department dropdowns fetch all pages so larger organizations are not
+limited to the first page of choices.
+
+## Employees and Contracts
+
+`/users` supports filters for name, email, personnel ID, department, role, active
+status, and preferred language. `/users/:userId` displays profile details, roles,
+contract history, active-contract checks, and assignment history where permitted.
+User creation calls the existing backend provisioning workflow; it keeps identity
+provider details behind the authentication and backend APIs. Profile updates send
+changed fields through PATCH, with separate status and role-assignment endpoints.
+Activation, deactivation, and role removal require confirmation.
+
+Employee management requires the corresponding backend operation permission.
+Global employee scope uses `USER_VIEW_ALL` or `SYSTEM_ADMIN`; `USER_EDIT_ALL` does
+not substitute for it. Non-administrators cannot change their own email, personnel
+ID, department, or job title. Scoped managers cannot move employees to another
+department. Role assignment/removal requires `ROLE_ASSIGN` and a role management
+level within the actor's `maxAssignableRoleLevel`. Assignment lists are fetched
+only when their backend listing policy can retain the selected employee filter.
+
+`/contracts` supports employee, status, and contract-type filters. Individual
+contracts open `/contracts/:contractId`; employee details include contract history.
+Authorized users can create, edit, and delete working arrangements, including type,
+weekly days/hours, validity dates, and status. Contract editing resolves the owner's
+department before presenting actions, with `USER_EDIT_ALL` or `SYSTEM_ADMIN` for
+global management. Contract owners remain fixed during updates. Date ranges are
+validated locally; overlapping active-contract errors retain the backend's
+explanation. Changes explain possible effects on future assignments and invalidate
+related queries through the shared mutation hook.
+
+Active-contract checks use `/api/contracts/active`, the selected date, and UTC for
+the default day. A missing active contract is an empty state. Dates remain date-only
+strings throughout the form and request. List filters and pagination survive refresh
+and browser navigation; employee details use `contracts.*` and `assignments.*`
+parameters so the two sections can be paged independently.
+
+Business APIs, permissions, schemas, and components live under `features/employees/`
+and `features/contracts/`; `pages/` composes them into routes. Shared filter forms,
+query feedback, confirmations, and list-state helpers support future features.
+The tests cover permissions, self-edit restrictions, role limits, minimal payloads,
+date validation, filter state, and API errors. Browser checks exercised live seeded
+read workflows and mocked writes without modifying existing employee records.
 
 ## Identity Provider Boundaries
 

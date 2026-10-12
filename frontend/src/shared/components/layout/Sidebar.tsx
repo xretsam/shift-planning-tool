@@ -27,7 +27,7 @@ export function Sidebar({ groups, homePath, onNavigate, onClose }: SidebarProps)
     <nav className="sidebar__navigation" aria-label={t("navigation.mainNavigation")}>
       {groups.map(group => <div className="navigation-group" key={t(group.label)}>
         <p className="navigation-group__label">{t(group.label)}</p>
-        {group.items.map(item => <NavLink key={item.path} to={item.path} end onClick={onNavigate}
+        {group.items.map(item => <NavLink key={item.path} to={item.path} end={item.path === '/'} onClick={onNavigate}
           className={({ isActive }) => `navigation-link${isActive ? " navigation-link--active" : ''}`}>
           <Icon name={item.icon} size={19} /><span>{t(item.label)}</span>
         </NavLink>)}
