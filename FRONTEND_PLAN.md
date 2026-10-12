@@ -99,11 +99,20 @@ raw JSON writing and direct database modification are not exposed.
 
 API: `/api/departments`.
 
-- [ ] Display a paginated list with name search.
-- [ ] Create and rename departments.
-- [ ] Delete departments with confirmation and display backend dependency errors,
+- [x] Display a paginated list with name search.
+- [x] Create and rename departments.
+- [x] Delete departments with confirmation and display backend dependency errors,
   including departments that still contain employees.
 - [ ] Make department selection available in relevant management forms and filters.
+
+Implemented at `/departments`. Search, page number, and page size are shareable URL
+parameters. Reading requires `DEPARTMENT_VIEW`; create, rename, and delete controls
+also require `DEPARTMENT_EDIT`. Forms validate trimmed names, display duplicate and
+field errors, and keep failed deletion dialogs open with the backend's explanation.
+Writes refresh affected resources, existing admin department lookups, and the
+current account's department name. Removing the last item on a page returns to the
+last remaining page. Department selection in upcoming employee and planning screens
+will use the same department API; the admin employee editor already supports it.
 
 ## Employees
 

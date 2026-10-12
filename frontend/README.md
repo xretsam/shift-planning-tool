@@ -1,9 +1,9 @@
 # Frontend UI Foundation
 
 The frontend uses React, TypeScript, and Vite. It provides an application shell,
-an overview, and placeholder screens for the initial project scope. An administrator
-data workspace reads and updates backend records; dedicated business screens remain
-under development.
+an overview, account preferences, department management, and placeholder screens
+for the remaining initial scope. An administrator data workspace also reads and
+updates backend records.
 
 ## Local Development
 
@@ -289,6 +289,29 @@ These edit forms are intended for authorized administrators in production as wel
 as development. Editing goes through existing backend APIs and their authorization
 and business rules. The JSON response is for inspection and has no raw-write mode.
 The application does not bypass server validation or edit database tables directly.
+
+## Departments
+
+`/departments` lists departments with case-insensitive name search and pagination.
+Search (`name`), zero-based `page`, and `size` are stored in the URL and survive
+refresh and browser navigation. Results use a stable name/ID sort. Clearing the
+search or changing the page size resets pagination; deletion adjusts an empty final
+page to the last remaining page.
+
+Accounts with `DEPARTMENT_VIEW` can browse. Accounts also holding `DEPARTMENT_EDIT`
+can add, rename, and delete departments through focused dialogs. React Hook Form
+and Zod validate a trimmed name of 1–100 characters. The interface shows duplicate
+name errors and backend field validation, and prevents resubmitting an unchanged
+name. Delete requires confirmation; assigned-employee dependency errors retain the
+backend's specific explanation, and a failed dialog stays open.
+
+API calls and generated request/response types live in `features/departments/api/`,
+validation and URL state helpers in `model/`, and dialogs and search in `components/`.
+`pages/departments/DepartmentsPage.tsx` composes them with the shared table and
+pagination controls. Writes use the shared mutation hook to recheck current access,
+invalidate related data and department choices, and refresh account information.
+All frontend-owned text is in the English translation catalog. Department tests
+cover validation, access, URL filters, HTTP writes, and error preservation.
 
 ## Identity Provider Boundaries
 
