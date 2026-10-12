@@ -5,12 +5,14 @@ import { useCurrentUser } from '../../../app/session/useCurrentUser';
 import { SelectField } from '../../../shared/components/ui/FormField';
 import { globalEmployeeScope } from '../../employees/model/employees';
 
-export function DepartmentSelect({ label, error, currentName, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; error?: string; currentName?: string }) {
+export function DepartmentSelect({ label, error, currentName, canSelectDepartment, ...props }: SelectHTMLAttributes<HTMLSelectElement> & {
+  label: string; error?: string; currentName?: string; canSelectDepartment?: (id: number) => boolean;
+}) {
   const { t } = useTranslation();
   const account = useCurrentUser();
   const query = useResourceOptions('departments', {});
   const selected = Number(props.value ?? props.defaultValue);
-  const options = (query.data ?? []).filter(department => globalEmployeeScope(account.data) || department.id === account.data?.departmentId);
+  const options = (query.data ?? []).filter(department => canSelectDepartment ? canSelectDepartment(department.id!) : globalEmployeeScope(account.data) || department.id === account.data?.departmentId);
   const fallbackId = Number.isSafeInteger(selected) && selected > 0 ? selected : account.data?.departmentId;
   return <SelectField {...props} label={label} error={error} hint={query.isError ? t('employees.departmentChoicesFailed') : undefined}>
     <option value="">{t('admin.chooseADepartment')}</option>

@@ -6,6 +6,7 @@ import com.example.shiftplanningtool.department.DepartmentRepository;
 import com.example.shiftplanningtool.exception.ApplicationException;
 import com.example.shiftplanningtool.exception.ErrorCode;
 import com.example.shiftplanningtool.security.auth.AuthorizationService;
+import com.example.shiftplanningtool.shift.ShiftRepository;
 import com.example.shiftplanningtool.shift.type.dto.CreateShiftTypeRequest;
 import com.example.shiftplanningtool.shift.type.dto.ShiftTypeFilterRequest;
 import com.example.shiftplanningtool.shift.type.dto.ShiftTypeResponse;
@@ -36,6 +37,8 @@ class ShiftTypeServiceTest {
     @Mock
     private ShiftTypeRepository shiftTypeRepository;
     @Mock
+    private ShiftRepository shiftRepository;
+    @Mock
     private DepartmentRepository departmentRepository;
     @Mock
     private ShiftTypeMapper shiftTypeMapper;
@@ -65,6 +68,7 @@ class ShiftTypeServiceTest {
     void setUp() {
         service = new ShiftTypeService(
                 shiftTypeRepository,
+                shiftRepository,
                 departmentRepository,
                 shiftTypeMapper,
                 authorizationService,
@@ -307,6 +311,7 @@ class ShiftTypeServiceTest {
         Page<ShiftType> page = new PageImpl<>(List.of(existingShiftType), pageable, 1);
 
         when(shiftTypeRepository.findAll(any(Specification.class), eq(pageable))).thenReturn(page);
+        when(shiftTypeAccessPolicy.applyViewScope(null, filterRequest)).thenReturn(filterRequest);
         when(shiftTypeMapper.toResponse(existingShiftType)).thenReturn(shiftTypeResponse);
 
         PageResponse<ShiftTypeResponse> result = service.getShiftTypes(filterRequest, pageable);
@@ -355,5 +360,17 @@ class ShiftTypeServiceTest {
         service.deleteShiftType(100L);
 
         verify(shiftTypeRepository).delete(existingShiftType);
+    }
+
+    @Test
+    void givenShiftTypeUsedByShift_whenDeleteShiftType_thenRejectsWithoutDeleting() {
+        when(shiftTypeRepository.findById(100L)).thenReturn(Optional.of(existingShiftType));
+        when(shiftRepository.existsByShiftTypeId(100L)).thenReturn(true);
+
+        ApplicationException error = assertThrows(ApplicationException.class, () -> service.deleteShiftType(100L));
+
+        assertEquals(ErrorCode.VALIDATION_ERROR, error.getErrorCode());
+        assertTrue(error.getMessage().contains("Deactivate it instead"));
+        verify(shiftTypeRepository, never()).delete(any(ShiftType.class));
     }
 }

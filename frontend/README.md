@@ -1,9 +1,9 @@
 # Frontend UI Foundation
 
 The frontend uses React, TypeScript, and Vite. It provides an application shell,
-an overview, account preferences, department, employee, and contract management,
-and placeholder screens for the remaining initial scope. An administrator data
-workspace also reads and updates backend records.
+an overview, account preferences, department, employee, contract, and shift-type
+management, and placeholder screens for the remaining initial scope.
+An administrator data workspace also reads and updates backend records.
 
 ## Local Development
 
@@ -190,7 +190,7 @@ their corresponding backend view permission; the roles entry accepts any role
 management permission. Notifications and profile are available to active accounts.
 Managers get a shift-planning overview action; other users with `SHIFT_VIEW` get a
 personal-schedule action. Read-only shift access remains available with `SHIFT_VIEW`.
-Shift planning, shift types, notifications, role administration, and audit screens
+Shift planning, notifications, role administration, and audit screens
 remain planned placeholders.
 
 Admin resource choices require the resource's read permission. Edit and lifecycle
@@ -361,6 +361,32 @@ query feedback, confirmations, and list-state helpers support future features.
 The tests cover permissions, self-edit restrictions, role limits, minimal payloads,
 date validation, filter state, and API errors. Browser checks exercised live seeded
 read workflows and mocked writes without modifying existing employee records.
+
+## Shift Types
+
+`/shift-types` lists department-specific types with name, department, and active
+filters, pagination, and a link to `/shift-types/:shiftTypeId`. Filters are shareable
+URL parameters. Users with `SHIFT_VIEW` can browse their permitted scope; creating,
+editing, activation, deactivation, and deletion also require `SHIFT_EDIT`.
+Global view uses `SHIFT_VIEW_ALL`, while global editing uses `SHIFT_EDIT_ALL`, or
+the backend's system-administrator scope. Department selectors use shift-type
+permissions rather than employee permissions.
+
+Forms validate trimmed names, optional description/color, UTC wall times supplied
+as `HH:mm` or `HH:mm:ss`, and integer duration of 1–1440 minutes. They show a color
+preview and the calculated UTC end time, including overnight or 24-hour types.
+The department stays fixed after creation; updates contain only changed fields.
+Activation/deactivation are separate confirmed actions and refresh active choices.
+Existing shifts keep their saved settings when a type changes. The backend rejects
+deletion of referenced types with a validation explanation; the dialog remains
+open and recommends deactivation. No database migration is needed.
+
+Code lives in `features/shift-types/`, with route composition in `pages/shift-types/`.
+Shared resource mutations refresh type lists, active choices, shift data, assignments,
+and the admin viewer. Shift creation will use active types from its selected
+department when that feature is implemented. Frontend tests cover permissions,
+validation, overnight timing, minimal requests, and invalidation. Backend tests
+cover the dependency check and HTTP error/204 behavior using an isolated database.
 
 ## Identity Provider Boundaries
 

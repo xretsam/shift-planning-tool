@@ -7,6 +7,7 @@ import com.example.shiftplanningtool.exception.ApplicationException;
 import com.example.shiftplanningtool.exception.ErrorCode;
 import com.example.shiftplanningtool.security.auth.AuthorizationService;
 import com.example.shiftplanningtool.security.permission.Permission;
+import com.example.shiftplanningtool.shift.ShiftRepository;
 import com.example.shiftplanningtool.shift.type.dto.CreateShiftTypeRequest;
 import com.example.shiftplanningtool.shift.type.dto.ShiftTypeFilterRequest;
 import com.example.shiftplanningtool.shift.type.dto.ShiftTypeResponse;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Service;
 public class ShiftTypeService {
 
     private final ShiftTypeRepository shiftTypeRepository;
+    private final ShiftRepository shiftRepository;
     private final DepartmentRepository departmentRepository;
     private final ShiftTypeMapper shiftTypeMapper;
     private final AuthorizationService authorizationService;
@@ -203,6 +205,11 @@ public class ShiftTypeService {
                 ));
 
         shiftTypeAccessPolicy.ensureCanEditShiftType(actor, shiftType);
+
+        if (shiftRepository.existsByShiftTypeId(shiftTypeId)) {
+            throw ApplicationException.of(ErrorCode.VALIDATION_ERROR,
+                    "Cannot delete shift type that is referenced by existing shifts. Deactivate it instead.");
+        }
 
         shiftTypeRepository.delete(shiftType);
     }

@@ -30,7 +30,8 @@ All planned sections have registered routes and styled placeholders. `/` opens t
 workspace overview. The admin data workspace loads and updates backend records
 and is restricted to active accounts with the backend `SYSTEM_ADMIN` role.
 Navigation and direct routes check backend permissions. Department, employee, and
-contract workflows are implemented; the remaining feature pages are planned. See
+contract and shift-type workflows are implemented; the remaining feature pages are
+planned. See
 [frontend/README.md](frontend/README.md) for component usage and organization.
 
 ## Access and Navigation
@@ -43,7 +44,7 @@ for enforcing authorization.
 - [x] Build a responsive application layout with working navigation, current-user
   information, and logout.
 - [x] Register routes for the planned screens.
-- [x] Register department, employee, and contract detail views. Add remaining detail
+- [x] Register department, employee, contract, and shift-type detail views. Add remaining detail
   routes with their corresponding features.
 - [x] Provide a management entry point and a personal schedule entry point according
   to the user's access.
@@ -169,11 +170,22 @@ use independent URL parameters.
 
 API: `/api/shift-types`.
 
-- [ ] Display paginated department-specific shift types with name and active filters.
-- [ ] Create and edit name, description, color, start time, and duration.
-- [ ] Activate, deactivate, and delete types where permitted.
+- [x] Display paginated department-specific shift types with name and active filters.
+- [x] Create and edit name, description, color, start time, and duration.
+- [x] Activate, deactivate, and delete types where permitted.
 - [ ] Offer active types from the selected department when creating shifts.
-- [ ] Display backend dependency errors when a type cannot be deleted.
+- [x] Display backend dependency errors when a type cannot be deleted.
+
+Implemented at `/shift-types` and `/shift-types/:shiftTypeId`, with URL filters,
+pagination, UTC timing previews, and separate confirmed lifecycle actions. Reading
+requires `SHIFT_VIEW`; editing requires `SHIFT_EDIT`. Global view and edit scopes
+use `SHIFT_VIEW_ALL` and `SHIFT_EDIT_ALL` respectively, or system-administrator
+scope. A type's department is fixed after creation. Existing shifts retain their
+saved timing and appearance; new shifts use the updated settings. The backend now
+returns a validation explanation instead of a generic server error when deletion
+is blocked by existing shifts. Selecting active types in the shift creation form
+will be completed with Shift Planning; the existing admin shift editor already
+limits replacement choices to active types in the same department.
 
 ## Shift Planning
 

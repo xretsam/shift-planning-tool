@@ -37,6 +37,8 @@ import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(properties = {
@@ -89,6 +91,27 @@ class FrontendIntegrationTest extends PostgresTestContainerConfig {
     private MockHttpServletRequestBuilder authenticated(MockHttpServletRequestBuilder request) {
         return request.header("X-Dev-Subject", "integration-test")
                 .header("X-Dev-Email", actor.getEmail());
+    }
+
+    @Test
+    void shiftTypeDeletionExplainsExistingShiftDependency() throws Exception {
+        var type = shiftTypes.save(ShiftTypeTestFactory.shiftType(department, "Used type", LocalTime.of(8, 0), 480));
+        var shift = shifts.save(ShiftTestFactory.shift(department, type, LocalDate.of(2025, 7, 20), 1));
+
+        mvc.perform(authenticated(delete("/api/shift-types/" + type.getId())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.message", containsString("Deactivate it instead")));
+        org.junit.jupiter.api.Assertions.assertTrue(shiftTypes.existsById(type.getId()));
+        org.junit.jupiter.api.Assertions.assertTrue(shifts.existsById(shift.getId()));
+    }
+
+    @Test
+    void unusedShiftTypeCanBeDeleted() throws Exception {
+        var type = shiftTypes.save(ShiftTypeTestFactory.shiftType(department, "Unused type", LocalTime.of(8, 0), 480));
+        mvc.perform(authenticated(delete("/api/shift-types/" + type.getId())))
+                .andExpect(status().isNoContent());
+        org.junit.jupiter.api.Assertions.assertFalse(shiftTypes.existsById(type.getId()));
     }
 
     @Test

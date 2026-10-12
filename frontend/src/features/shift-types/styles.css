@@ -1,0 +1,6 @@
+.shift-type-name { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; }
+.shift-types-table .data-table { min-width: 760px; }
+.shift-types-table .shift-type-name { white-space: nowrap; }
+.shift-type-swatch { display: inline-block; width: 14px; height: 14px; flex-shrink: 0; border: 1px solid rgb(0 0 0 / 12%); border-radius: 4px; background: var(--primary); }
+.shift-type-preview { grid-column: 1 / -1; display: grid; gap: 8px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--canvas); }
+.resource-form > .form-field:has(.shift-type-description) { grid-column: 1 / -1; }
