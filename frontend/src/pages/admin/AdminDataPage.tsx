@@ -5,6 +5,9 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuthentication } from '../../app/authentication/useAuthentication';
+import { canReadResource } from '../../app/session/resourceAccess';
+import { accessVersion, retryApiQuery } from '../../app/api/resourceQueries';
+import { EmptyState } from '../../shared/components/ui/EmptyState';
 import { useCurrentUser } from '../../app/session/useCurrentUser';
 import { useApiClient } from '../../shared/api/ApiClientProvider';
 import { PageHeader } from '../../shared/components/layout/PageHeader';
@@ -30,20 +33,22 @@ export function AdminDataPage() {
   const { t } = useTranslation();
   const api = useApiClient();
   const account = useCurrentUser();
-  const { identity } = useAuthentication();
+  const { identity, mode } = useAuthentication();
   const [params, setParams] = useSearchParams();
-  const resource = getResource(params.get('resource'));
+  const readableResources = resources.filter(resource => canReadResource(account.data, resource.key));
+  const resource = params.has('resource') ? getResource(params.get('resource')) : readableResources[0] ?? resources[0];
+  const allowed = account.isAdmin && canReadResource(account.data, resource.key);
   const requestedPage = Number(params.get('page') ?? 0);
   const page = Number.isSafeInteger(requestedPage) && requestedPage >= 0 ? requestedPage : 0;
   const size = [10, 20, 50, 100].includes(Number(params.get('size'))) ? Number(params.get('size')) : 20;
   const filters = Object.fromEntries(resource.filters.map(field => [field.key, params.get(`filter.${field.key}`) ?? '']));
-  const sessionKey = identity?.subject ?? '';
+  const sessionKey = JSON.stringify([mode, identity?.subject, account.data?.id, account.data ? accessVersion(account.data) : null]);
   const [selected, setSelected] = useState<{ resourceKey: string; record: AdminRecord } | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const query = useQuery({
     queryKey: ['admin-data', sessionKey, resource.key, 'list', page, size, filters],
     queryFn: ({ signal }) => getRecords(api, resource, page, size, filters, account.data!.id!, signal),
-    enabled: account.isAdmin && typeof account.data?.id === 'number',
+    enabled: allowed && typeof account.data?.id === 'number', retry: retryApiQuery,
   });
   useEffect(() => {
     if (query.data && page > Math.max(0, query.data.totalPages - 1)) {
@@ -61,12 +66,12 @@ export function AdminDataPage() {
 
   return <>
     <PageHeader eyebrow={t('admin.administrationEyebrow')} title={t("navigation.adminData")} description={t("admin.inspectAndMaintainApplicationRecords")}
-      actions={<Button variant="secondary" loading={query.isFetching} onClick={() => { void query.refetch(); }}>{t("admin.refresh")}</Button>} />
+      actions={<Button variant="secondary" loading={query.isFetching} disabled={!allowed} onClick={() => { if (allowed) void query.refetch(); }}>{t("admin.refresh")}</Button>} />
     {success && <Alert tone="success">{success}</Alert>}
     <Card className="admin-toolbar">
       <div className="admin-resource-selector"><SelectField label={t("admin.resource")} value={resource.key} onChange={event => {
         setParams({ resource: event.target.value }); setSelected(null); setSuccess(null);
-      }}>{resources.map(entry => <option key={entry.key} value={entry.key}>{t(entry.label)}</option>)}</SelectField>
+      }}>{readableResources.map(entry => <option key={entry.key} value={entry.key}>{t(entry.label)}</option>)}</SelectField>
         <Badge tone="success">{t("account.systemAdministrator")}</Badge>
       </div>
       <p className="field-hint">{t(resource.description)}</p>
@@ -76,8 +81,9 @@ export function AdminDataPage() {
         setParams(next); setSelected(null);
       }} />
     </Card>
-    {query.isError && <Alert tone="error">{t("admin.loadRecordsError", { message: errorMessage(query.error) })}</Alert>}
-    <div className="admin-results-heading"><h2>{t(resource.label)}</h2>
+    {allowed && query.isError && <Alert tone="error">{t("admin.loadRecordsError", { message: errorMessage(query.error) })}</Alert>}
+    {!allowed && <Card><EmptyState icon="shield" title={t('access.deniedHeading')} description={t('access.deniedDescription')} /></Card>}
+    {allowed && <><div className="admin-results-heading"><h2>{t(resource.label)}</h2>
       <span aria-live="polite">{query.isPending ? t("common.loadingRecords") : query.data ? t("admin.recordCount", { count: query.data.totalElements }) : t("admin.unavailable")}</span>
     </div>
     {!query.isError && <DataTable caption={t(resource.label)} columns={columns} rows={query.data?.content ?? []}
@@ -90,6 +96,6 @@ export function AdminDataPage() {
     </div>
     {selected?.resourceKey === resource.key && <RecordDialog key={`${resource.key}:${selected.record.id}`} resource={resource}
       record={selected.record} sessionKey={sessionKey} currentUserId={account.data!.id!}
-      onClose={() => setSelected(null)} onSaved={setSuccess} />}
+      onClose={() => setSelected(null)} onSaved={setSuccess} />}</>}
   </>;
 }

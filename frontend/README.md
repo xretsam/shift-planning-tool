@@ -115,6 +115,25 @@ TanStack Query is connected through `AppProviders`. Use feature query and mutati
 hooks for backend data, and invalidate affected queries after writes. Explicit
 sign-out cancels and clears cached queries.
 
+`app/api/useResourceQueries.ts` provides `useResourceList`, `useResourceDetail`,
+and `useResourceMutation` for dedicated features. Lists accept zero-based pagination
+and typed backend filters; query keys include identity, account, and authorization
+scope. Queries pass cancellation signals and avoid retrying permanent HTTP errors.
+The roles endpoint is normalized to a page locally because it returns an array.
+Assignment filters are sent as flat query parameters, matching Spring binding.
+
+Mutation callers provide `canMutate(user, variables)` for the specific operation
+and `mutationFn(api, variables, user)` to call its backend endpoint. The hook checks
+the latest cached account before sending a write, refreshes dependent resources,
+and ignores callbacks from sessions or permission scopes that have since changed.
+The admin editor uses this hook. Keep domain rules and payload construction in
+`features/<feature>/`; generic hooks cannot infer ownership or lifecycle rules.
+
+`shared/api/pagination.ts` contains filter encoding, page validation (sizes 1–100),
+record-ID validation, and cancellable `allPages` for future calendars and lookups.
+The API client accepts request options on every method, supports body-free actions,
+and returns `undefined` for HTTP 204 responses, including DELETE.
+
 ## Backend Integration Contract
 
 `UserResponse`, including `GET /api/users/me` and the language-preference update
@@ -165,8 +184,24 @@ npx openapi-typescript ../backend/target/openapi.json -o src/shared/api/generate
 ## Access and Accessibility
 
 The admin data link and route require an active backend account with the
-`SYSTEM_ADMIN` role. Other sections remain planned screens; their eventual
-permission and department filtering still needs to be implemented.
+`SYSTEM_ADMIN` role. `app/router/featureAccess.ts` and `FeatureRoute` share the
+policy for sidebar entries, overview links, and direct URLs. Feature screens require
+their corresponding backend view permission; the roles entry accepts any role
+management permission. Notifications and profile are available to active accounts.
+Managers get a shift-planning overview action; other users with `SHIFT_VIEW` get a
+personal-schedule action. Read-only shift access remains available with `SHIFT_VIEW`.
+Dedicated business screens remain planned placeholders.
+
+Admin resource choices require the resource's read permission. Edit and lifecycle
+controls also check operation permissions, known department scope, ownership,
+UTC shift start time, record state, and role limits. Forms lock restricted self-edit
+fields and prevent unsupported role grants. Department-scoped contract editing is
+withheld in this generic viewer because the contract response has no department ID;
+its dedicated feature must resolve the employee's department before offering edits.
+The backend still enforces every request, including changed data or permissions.
+
+Missing authorization fields produce a retryable integration notice. Rebuild the
+backend after the authorization-contract update before using permission-gated screens.
 
 The shell includes a skip link, focus management on route changes, visible keyboard
 focus, and a modal navigation drawer on narrow screens. Status badges use text

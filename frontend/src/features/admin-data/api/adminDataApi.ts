@@ -1,5 +1,6 @@
 import type { ApiClient } from '../../../shared/api/ApiClient';
 import type { AdminRecord, ResourceDefinition } from '../model/resources';
+import { allPages, pagination, queryPath } from '../../../shared/api/pagination.ts';
 
 export interface RecordPage {
   content: AdminRecord[];
@@ -11,15 +12,15 @@ export interface RecordPage {
 
 export function listPath(resource: ResourceDefinition, page: number, size: number,
   filters: Record<string, string>, userId: number): string {
-  const query = new URLSearchParams({ page: String(page), size: String(size) });
+  const values: Record<string, string | number> = { ...pagination({ page, size }) };
   for (const field of resource.filters) {
     const value = filters[field.key]?.trim();
-    if (value) query.set(field.key, value);
+    if (value) values[field.key] = value;
   }
-  if (resource.key === 'notifications' && !query.has('userId')) query.set('userId', String(userId));
+  if (resource.key === 'notifications' && !('userId' in values)) values.userId = userId;
   if (resource.key === 'roles') return '/api/roles';
-  query.set('sort', 'id,asc');
-  return `/api/${resource.key}?${query}`;
+  values.sort = 'id,asc';
+  return queryPath(`/api/${resource.key}`, values);
 }
 
 export async function getRecords(api: ApiClient, resource: ResourceDefinition, page: number, size: number,
@@ -33,10 +34,5 @@ export async function getRecords(api: ApiClient, resource: ResourceDefinition, p
 }
 
 export async function getAllRecords(api: ApiClient, resource: ResourceDefinition, signal?: AbortSignal): Promise<AdminRecord[]> {
-  const rows: AdminRecord[] = [];
-  for (let page = 0; ; page++) {
-    const result = await getRecords(api, resource, page, 100, {}, 0, signal);
-    rows.push(...result.content);
-    if (page + 1 >= result.totalPages) return rows;
-  }
+  return allPages((page, size, pageSignal) => getRecords(api, resource, page, size, {}, 0, pageSignal), signal);
 }

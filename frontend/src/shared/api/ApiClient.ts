@@ -86,33 +86,35 @@ export class ApiClient {
         });
     }
 
-    async patch<TResponse, TRequest>(path: string, body: TRequest): Promise<TResponse> {
-        return this.sendJson<TResponse, TRequest>('PATCH', path, body);
+    async patch<TResponse = void, TRequest = undefined>(path: string, body?: TRequest, options: ApiRequestOptions = {}): Promise<TResponse> {
+        return this.sendJson<TResponse, TRequest>('PATCH', path, body, options);
     }
 
-    async put<TResponse, TRequest>(path: string, body: TRequest): Promise<TResponse> {
-        return this.sendJson<TResponse, TRequest>('PUT', path, body);
+    async put<TResponse = void, TRequest = undefined>(path: string, body?: TRequest, options: ApiRequestOptions = {}): Promise<TResponse> {
+        return this.sendJson<TResponse, TRequest>('PUT', path, body, options);
     }
 
-    private sendJson<TResponse, TRequest>(method: string, path: string, body: TRequest): Promise<TResponse> {
+    private sendJson<TResponse, TRequest>(method: string, path: string, body: TRequest | undefined, options: ApiRequestOptions): Promise<TResponse> {
+        const headers = new Headers(options.headers);
+        if (body !== undefined) headers.set('Content-Type', 'application/json');
         return this.request<TResponse>(path, {
+            ...options,
             method,
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body),
+            headers,
+            body: body === undefined ? undefined : JSON.stringify(body),
         });
     }
 
-    async post<TResponse, TRequest>(
+    async post<TResponse = void, TRequest = undefined>(
         path: string,
-        body: TRequest,
+        body?: TRequest,
+        options: ApiRequestOptions = {},
     ): Promise<TResponse> {
-        return this.request<TResponse>(path, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(body),
-        });
+        return this.sendJson<TResponse, TRequest>('POST', path, body, options);
+    }
+
+    async delete<TResponse = void>(path: string, options: ApiRequestOptions = {}): Promise<TResponse> {
+        return this.request<TResponse>(path, { ...options, method: 'DELETE' });
     }
 
     private async createError(

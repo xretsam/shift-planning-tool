@@ -18,7 +18,7 @@ The application uses React, TypeScript, and Vite. It already contains:
   context, token refresh logic, and login and callback pages.
 - Protected routing, a responsive application shell, working navigation, an overview,
   planned-section screens, and a fallback 404 page.
-- A generic API client with authentication headers, GET/POST/PATCH/PUT helpers,
+- A generic API client with authentication headers, GET/POST/PATCH/PUT/DELETE helpers,
   structured backend errors, and an API context.
 - Generated OpenAPI TypeScript definitions.
 - A configured TanStack Query client connected to the application providers.
@@ -29,7 +29,7 @@ The application uses React, TypeScript, and Vite. It already contains:
 All planned sections have registered routes and styled placeholders. `/` opens the
 workspace overview. The admin data workspace loads and updates backend records
 and is restricted to active accounts with the backend `SYSTEM_ADMIN` role.
-Dedicated feature pages and general permission-based navigation remain planned. See
+Navigation and direct routes now check backend permissions. Dedicated feature pages remain planned. See
 [frontend/README.md](frontend/README.md) for component usage and organization.
 
 ## Access and Navigation
@@ -43,9 +43,10 @@ for enforcing authorization.
   information, and logout.
 - [x] Register routes for the planned screens.
 - [ ] Register relevant feature detail views.
-- [ ] Provide a management entry point and a personal schedule entry point according
+- [x] Provide a management entry point and a personal schedule entry point according
   to the user's access.
-- [ ] Hide or disable unavailable actions and handle denied access to direct URLs.
+- [x] Hide or disable unavailable navigation and admin actions, and handle denied
+  access to direct URLs. Apply the same checks as dedicated workflows are added.
 - [x] Preserve the requested internal destination through authentication.
 
 ## Account and Session
@@ -222,9 +223,10 @@ API: `/api/audit-logs`.
 ## Shared Implementation Work
 
 - [x] Connect TanStack Query to the application provider tree.
-- [ ] Add feature query and mutation hooks with appropriate cache invalidation.
-- [ ] Extend API helpers for PUT, PATCH, DELETE, pagination, and filters.
-- [ ] Preserve HTTP status, backend error codes, and field validation errors so the
+- [x] Add shared resource query and mutation hooks with permission checks, session
+  isolation, and dependency-aware cache invalidation. Domain hooks remain with each feature.
+- [x] Extend API helpers for PUT, PATCH, DELETE, pagination, and filters.
+- [x] Preserve HTTP status, backend error codes, and field validation errors so the
   interface can distinguish form errors, conflicts, and access failures.
 - [x] Build reusable form controls, tables, dialogs, pagination, and status indicators.
 - [ ] Add loading, empty, error, retry, and mutation-pending states.
@@ -244,7 +246,7 @@ query hooks, components, and form schemas should live with their feature.
 - [x] Expose effective permissions and role-assignment thresholds in user responses,
   including `/api/users/me`. The frontend uses the backend's permission union and
   `maxAssignableRoleLevel`, independently of identity-provider role claims. Shared
-  access helpers are available; feature navigation and action guards remain planned.
+  access helpers now guard feature navigation, direct routes, and admin actions.
 - [x] Enforce department scope in contract listing. The database query combines
   the actor's scope with requested filters before pagination and counting. Users
   without global view access see contracts in their department; users without a
