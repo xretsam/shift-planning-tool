@@ -1,0 +1,3 @@
+.audit-history .data-table { min-width: 900px; }
+.audit-history .data-table td:nth-child(5) { min-width: 180px; max-width: 360px; overflow-wrap: anywhere; }
+.audit-history .data-table td:last-child { white-space: nowrap; }

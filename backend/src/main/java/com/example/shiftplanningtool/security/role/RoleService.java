@@ -1,12 +1,14 @@
 package com.example.shiftplanningtool.security.role;
 
 import com.example.shiftplanningtool.exception.ApplicationException;
+import com.example.shiftplanningtool.exception.ErrorCode;
 import com.example.shiftplanningtool.security.auth.EffectiveAuthorizationProfile;
 import com.example.shiftplanningtool.security.auth.EffectiveAuthorizationProfileResolver;
 import com.example.shiftplanningtool.security.role.dto.CreateRoleRequest;
 import com.example.shiftplanningtool.security.role.dto.RoleResponse;
 import com.example.shiftplanningtool.security.role.dto.UpdateRoleRequest;
 import com.example.shiftplanningtool.user.User;
+import com.example.shiftplanningtool.user.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
@@ -22,13 +24,10 @@ public class RoleService {
     private final RoleRepository roleRepository;
     private final RoleManagementPolicy roleManagementPolicy;
     private final EffectiveAuthorizationProfileResolver profileResolver;
+    private final UserRepository userRepository;
 
     public RoleResponse createRole(User actor, CreateRoleRequest request) {
         EffectiveAuthorizationProfile actorProfile = profileResolver.resolve(actor);
-
-        if (roleRepository.existsByNameIgnoreCase(request.getName())) {
-            throw new IllegalStateException("Role with name '%s' already exists".formatted(request.getName()));
-        }
 
         if (!roleManagementPolicy.canCreateRole(
                 actorProfile,
@@ -39,6 +38,10 @@ public class RoleService {
         }
 
         validateRoleLevels(request.getManagementLevel(), request.getMaxAssignableRoleLevel());
+
+        if (roleRepository.existsByNameIgnoreCase(request.getName().trim())) {
+            throw ApplicationException.duplicateEntity("Role", "name", request.getName().trim());
+        }
 
         Role role = new Role();
         role.setName(request.getName().trim());
@@ -56,11 +59,6 @@ public class RoleService {
 
         Role existingRole = roleRepository.findById(roleId)
                 .orElseThrow(() -> ApplicationException.entityNotFound("Role", "id", roleId));
-
-        if (!existingRole.getName().equalsIgnoreCase(request.getName())
-                && roleRepository.existsByNameIgnoreCase(request.getName())) {
-            throw new IllegalStateException("Role with name '%s' already exists".formatted(request.getName()));
-        }
 
         if (Boolean.TRUE.equals(existingRole.getSystemManaged())) {
             throw new AccessDeniedException("System managed role cannot be edited");
@@ -82,6 +80,11 @@ public class RoleService {
 
         if (request.getMaxAssignableRoleLevel() > actorProfile.getMaxAssignableRoleLevel()) {
             throw new AccessDeniedException("You cannot grant role assignment power above your own");
+        }
+
+        if (!existingRole.getName().equalsIgnoreCase(request.getName().trim())
+                && roleRepository.existsByNameIgnoreCase(request.getName().trim())) {
+            throw ApplicationException.duplicateEntity("Role", "name", request.getName().trim());
         }
 
         existingRole.setName(request.getName().trim());
@@ -108,6 +111,11 @@ public class RoleService {
             throw new AccessDeniedException("You are not allowed to delete this role");
         }
 
+        if (userRepository.existsByRolesId(roleId)) {
+            throw ApplicationException.of(ErrorCode.VALIDATION_ERROR,
+                    "Role is assigned to users. Remove those assignments before deleting it.");
+        }
+
         roleRepository.delete(role);
     }
 
@@ -127,15 +135,15 @@ public class RoleService {
 
     private void validateRoleLevels(Integer managementLevel, Integer maxAssignableRoleLevel) {
         if (managementLevel == null || maxAssignableRoleLevel == null) {
-            throw new IllegalArgumentException("Role levels must not be null");
+            throw ApplicationException.of(ErrorCode.VALIDATION_ERROR, "Role levels must not be null");
         }
 
         if (managementLevel < 0 || maxAssignableRoleLevel < 0) {
-            throw new IllegalArgumentException("Role levels must be non-negative");
+            throw ApplicationException.of(ErrorCode.VALIDATION_ERROR, "Role levels must be non-negative");
         }
 
         if (maxAssignableRoleLevel > managementLevel) {
-            throw new IllegalArgumentException(
+            throw ApplicationException.of(ErrorCode.VALIDATION_ERROR,
                     "maxAssignableRoleLevel should not be higher than managementLevel"
             );
         }

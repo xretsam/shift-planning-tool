@@ -20,6 +20,7 @@ public class AuditLogService {
     private final AuditLogMapper auditLogMapper;
     private final AuthorizationService authorizationService;
 
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
     public void write(
             AuditActionType actionType,
             AuditEntityType entityType,

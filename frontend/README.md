@@ -94,8 +94,7 @@ run them with Node 22 or newer.
   session actions. Shared layout components receive data and callbacks as props.
 - `app/router/navigation.ts` defines navigation groups. Add a route to `router.tsx`
   and its URL to `paths.ts` when adding a feature screen.
-- `pages/` composes complete screens. Planned sections use a shared placeholder
-  until their feature is implemented.
+- `pages/` composes complete screens for the initial application features.
 - `shared/components/layout/` contains the header, sidebar, page header, and feature
   placeholder.
 - `shared/components/ui/` contains buttons, badges, cards, alerts, empty states,
@@ -555,6 +554,40 @@ read timestamps. No schema migration is required.
 Code lives in `features/notifications/` and `pages/notifications/`. Frontend tests
 cover personal scope, unsupported-filter exclusion, polling configuration, read
 requests, target permissions/ownership, timestamp semantics, and cache invalidation.
+
+## Custom Roles and Audit History
+
+`/roles` and `/roles/:roleId` provide role lists, details, and custom-role creation,
+editing, and confirmed deletion. Navigation accepts any role-view or role-management
+grant. The backend role array is sorted and paginated locally; page and size stay in
+the URL. Each role shows its description, permissions, management level, assignment
+threshold, and built-in/custom status.
+
+Forms require at least one known permission and non-negative integer levels within
+the actor's `maxAssignableRoleLevel`. The assignment threshold cannot exceed the
+management level. Unheld permissions cannot be selected. Existing-role editing and
+deletion additionally require the actor to hold all existing grants. Built-in roles
+are protected. Updates send full PUT bodies. Before updating/deleting, the frontend
+reloads the role and checks authority and session continuity. Saving refreshes the
+current account and related role, employee, and planning caches. Assignments are
+managed on employee details; assigned roles must be unassigned before deletion.
+The backend returns explicit duplicate-name and dependency errors.
+
+`/audit-history` and `/audit-history/:auditLogId` require `AUDIT_LOG_VIEW`. Audit
+entries are read-only and paginated newest first by creation time and ID. They show
+action, entity, entity ID, message, actor ID when supplied, and server-time timestamps.
+The backend has no audit filters. Related records and actors load on demand through
+their own permission-checked endpoints. Deleted or forbidden records have separate
+feedback. Assignment ownership determines whether the link opens personal details
+or the parent shift. Some existing events omit actor IDs, shown as “Not recorded”.
+The backend currently audits user, contract, shift, and assignment events; role CRUD
+has no audit events. Audit writing uses a separate transaction to persist after-commit
+events, with PostgreSQL tests for commit/rollback, paging, actors, and permissions.
+
+Code lives in `features/roles/`, `features/audit/`, and matching `pages/` folders.
+Tests cover grant/level boundaries, built-in protection, full PUT payloads, fresh-role
+and session checks, cache invalidation, audit access, target scope, and timestamps.
+Both features use the existing authentication adapters without IdP-specific code.
 
 ## Identity Provider Boundaries
 

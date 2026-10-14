@@ -1,0 +1,8 @@
+.role-permissions { grid-column: 1 / -1; min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: 12px; }
+.role-permissions legend { padding: 0 6px; font-weight: 600; }
+.role-permissions__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-top: 16px; }
+.role-permissions__grid label { display: flex; align-items: start; gap: 8px; font-size: .85rem; }
+.role-permissions__grid input { margin-top: 2px; accent-color: var(--primary); }
+.role-permissions__grid label:has(input:disabled) { color: var(--muted); }
+.roles-list .data-table { min-width: 1100px; }
+.roles-list .data-table td:nth-child(6) { min-width: 220px; max-width: 340px; }

@@ -2,6 +2,7 @@ import type { TranslationKey } from '../../../shared/i18n/i18n';
 import '../../../shared/i18n/validation.ts';
 import { z } from 'zod';
 import type { components } from '../../../shared/api/generated/schema';
+import { permissions } from '../../../shared/api/permissions.ts';
 
 type Schemas = components['schemas'];
 export type AdminRecord = Record<string, unknown> & { id: number };
@@ -32,12 +33,7 @@ export interface ResourceDefinition {
   method?: 'PATCH' | 'PUT';
 }
 
-export const permissions = [
-  'USER_VIEW_ALL', 'USER_VIEW', 'USER_CREATE', 'USER_EDIT_ALL', 'USER_EDIT', 'USER_ACTIVATE', 'USER_DEACTIVATE',
-  'ROLE_VIEW', 'ROLE_ASSIGN', 'ROLE_CREATE', 'ROLE_EDIT', 'ROLE_DELETE', 'DEPARTMENT_VIEW', 'DEPARTMENT_EDIT',
-  'DEPARTMENT_ASSIGN_MANAGER', 'SHIFT_VIEW_ALL', 'SHIFT_EDIT_ALL', 'SHIFT_ASSIGN_ALL', 'SHIFT_VIEW', 'SHIFT_ASSIGN',
-  'SHIFT_EDIT', 'AUDIT_LOG_VIEW', 'SYSTEM_ADMIN',
-] as const satisfies readonly Schemas['UpdateRoleRequest']['permissions'][number][];
+export { permissions } from '../../../shared/api/permissions.ts';
 
 export const editSchemas = {
   departments: z.object({ name: z.string().trim().min(1, "admin.enterAName").max(100) }) satisfies z.ZodType<Schemas['UpdateDepartmentRequest']>,

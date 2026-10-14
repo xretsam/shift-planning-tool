@@ -12,7 +12,10 @@ import { ShiftsPage } from '../../pages/shifts/ShiftsPage';
 import { ShiftDetailPage } from '../../pages/shifts/ShiftDetailPage';
 import { ShiftTypesPage } from '../../pages/shift-types/ShiftTypesPage';
 import { ShiftTypeDetailPage } from '../../pages/shift-types/ShiftTypeDetailPage';
-import { PlannedPage } from '../../pages/PlannedPage';
+import { RolesPage } from '../../pages/roles/RolesPage';
+import { RoleDetailPage } from '../../pages/roles/RoleDetailPage';
+import { AuditHistoryPage } from '../../pages/audit/AuditHistoryPage';
+import { AuditEntryPage } from '../../pages/audit/AuditEntryPage';
 import { NotFoundPage } from '../../pages/errors/NotFoundPage';
 import { AppLayout } from '../layout/AppLayout';
 import { ProtectedRoute } from './ProtectedRoute';
@@ -22,7 +25,6 @@ import { AdminDataPage } from '../../pages/admin/AdminDataPage';
 import { RouteErrorPage } from '../../pages/errors/RouteErrorPage';
 import { AccountRoute } from './AccountRoute';
 import { FeatureRoute } from './FeatureRoute';
-import type { Feature } from './featureAccess';
 import { ProfilePage } from '../../pages/account/ProfilePage';
 import { MySchedulePage } from '../../pages/employee-workspace/MySchedulePage';
 import { MyAssignmentDetailPage } from '../../pages/employee-workspace/MyAssignmentDetailPage';
@@ -47,8 +49,8 @@ export const router = createBrowserRouter([
         { element: <FeatureRoute feature="shiftTypes" />, children: [{ path: paths.shiftTypes, element: <ShiftTypesPage /> }, { path: '/shift-types/:shiftTypeId', element: <ShiftTypeDetailPage /> }] },
         { path: paths.profile, element: <ProfilePage /> },
         { element: <AdminRoute />, errorElement: <RouteErrorPage />, children: [{ path: paths.adminData, element: <AdminDataPage /> }] },
-        ...(['roles', 'audit'] as const satisfies readonly Feature[])
-          .map(feature => ({ element: <FeatureRoute feature={feature} />, children: [{ path: paths[feature], element: <PlannedPage /> }] })),
+        { element: <FeatureRoute feature="roles" />, children: [{ path: paths.roles, element: <RolesPage /> }, { path: '/roles/:roleId', element: <RoleDetailPage /> }] },
+        { element: <FeatureRoute feature="audit" />, children: [{ path: paths.audit, element: <AuditHistoryPage /> }, { path: '/audit-history/:auditLogId', element: <AuditEntryPage /> }] },
         { path: '*', element: <NotFoundPage /> },
       ] },
     ] },

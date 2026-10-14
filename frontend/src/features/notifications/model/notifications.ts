@@ -4,8 +4,6 @@ import { listState } from '../../../shared/api/listState.ts';
 import { hasPermission } from '../../../app/session/authorization.ts';
 import { canViewDepartment, type Actor, type Assignment, type Shift } from '../../shift-planning/model/planning.ts';
 import { paths } from '../../../app/router/paths.ts';
-import { formatSchedulingDateTime } from '../../../shared/i18n/scheduling.ts';
-import { translate } from '../../../shared/i18n/i18n.ts';
 
 export type Notification = components['schemas']['NotificationResponse'];
 export const notificationRefreshInterval = 60_000;
@@ -36,14 +34,4 @@ export function notificationTargetPath(actor: Actor | undefined, notification: N
 }
 export function unreadOnPage(records: Notification[]) { return records.filter(record => record.read === false).length; }
 
-/** Notification LocalDateTime fields have no offset. Preserve server wall time, never infer the browser's zone. */
-export function notificationTimestamp(value: string | undefined, locale = 'en') {
-  if (!value) return translate('common.emptyValue');
-  if (/(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return formatSchedulingDateTime(value, locale);
-  const match = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):([0-5]\d):([0-5]\d)(?:\.\d+)?$/.exec(value);
-  if (!match) return value;
-  const date = new Date(`${value}Z`);
-  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== match[1]) return value;
-  const formatted = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'short' }).format(date);
-  return translate('notifications.serverTimestamp', { value: formatted });
-}
+export { formatServerTimestamp as notificationTimestamp } from '../../../shared/i18n/serverTime.ts';

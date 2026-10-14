@@ -289,12 +289,27 @@ links are available from all personal screens.
 
 API: `/api/roles` and user role-assignment operations.
 
-- [ ] List roles with descriptions, permissions, management levels, and assignment
+- [x] List roles with descriptions, permissions, management levels, and assignment
   thresholds.
-- [ ] Create, edit, and delete custom roles within the acting user's authority.
-- [ ] Show built-in system-managed roles as protected from editing and deletion.
-- [ ] Prevent unsupported permission grants and role-level changes in forms, while
+- [x] Create, edit, and delete custom roles within the acting user's authority.
+- [x] Show built-in system-managed roles as protected from editing and deletion.
+- [x] Prevent unsupported permission grants and role-level changes in forms, while
   handling backend authorization errors.
+
+Implemented at `/roles` and `/roles/:roleId`. Roles are loaded from the backend's
+array endpoint, sorted by name, and paginated locally with URL page/size state.
+Detail pages show every permission, both authority levels, description, and
+built-in/custom status. Forms use only permissions the actor holds and validate
+integer levels, authority limits, and assignment thresholds. Editing/deletion also
+require authority over the existing role's grants. Built-in roles remain protected.
+Updates use a complete PUT payload; deletion is confirmed and rechecks the current
+role before writing. Session changes during that lookup prevent the write. Role
+changes refresh role choices, employee/planning data, and the current account's
+permissions. Employee details retain assignment/removal controls.
+
+The backend now normalizes duplicate names before checking them and returns
+`DUPLICATE_ENTITY`. Deletion of an assigned role returns a validation explanation
+instead of a foreign-key server error; remove employee role assignments first.
 
 ## Notifications
 
@@ -329,9 +344,31 @@ mark-as-read behavior. No database migration or live-delivery service is require
 
 API: `/api/audit-logs`.
 
-- [ ] Provide a paginated activity log for users with `AUDIT_LOG_VIEW` permission.
-- [ ] Show action, entity, entity ID, actor, message, and timestamp.
-- [ ] Provide an individual log-entry view and links to related records where possible.
+- [x] Provide a paginated activity log for users with `AUDIT_LOG_VIEW` permission.
+- [x] Show action, entity, entity ID, actor, message, and timestamp.
+- [x] Provide an individual log-entry view and links to related records where possible.
+
+Implemented at `/audit-history` and `/audit-history/:auditLogId`, gated by
+`AUDIT_LOG_VIEW`. The list uses newest-first server pagination and URL page/size
+state; the API does not support event filters. Entries show action, entity/type/ID,
+message, actor ID when supplied, and server-wall-time timestamps. Logs are read-only.
+Related entity and actor lookups are explicit and independently permission checked.
+Deleted entities and lost access receive explanations without hiding the audit.
+Own assignments open personal details; other permitted assignments open the shift.
+
+The audit writer now uses `REQUIRES_NEW` to persist events after business transactions
+commit. Integration tests reproduce the previous lost entries and cover committed
+and rolled-back events, recorded actors, pagination, and audit permission checks.
+Existing backend events sometimes omit the actor; the UI says “Not recorded”.
+Audit coverage remains the backend's user, contract, shift, and assignment events;
+role changes are not audited by the current API.
+
+Validation passed for frontend build, lint (two existing Fast Refresh warnings),
+all 14 frontend test files, targeted role/audit/notification backend tests, and
+browser checks for forms, paging, access, related records, failures, and mobile layout.
+The full backend test run still fails on older assignment unit-test mocks (the same
+11 failures and 7 errors reproduce on commit `eb15bdc`) and an application-context
+test requiring a Keycloak service on port 8081.
 
 ## Shared Implementation Work
 

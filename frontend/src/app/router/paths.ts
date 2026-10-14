@@ -19,7 +19,9 @@ export const paths = {
   shiftTypes: '/shift-types',
   shiftTypeDetail: (id: number) => `/shift-types/${id}`,
   roles: '/roles',
+  roleDetail: (id: number) => `/roles/${id}`,
   audit: '/audit-history',
+  auditDetail: (id: number) => `/audit-history/${id}`,
   profile: '/profile',
   adminData: '/admin/data',
 } as const;
