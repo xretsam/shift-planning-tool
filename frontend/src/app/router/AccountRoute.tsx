@@ -7,6 +7,7 @@ import { paths } from './paths';
 import { Card } from '../../shared/components/ui/Card';
 import { Button } from '../../shared/components/ui/Button';
 import { Alert } from '../../shared/components/ui/Alert';
+import { DevelopmentAccountSelector } from '../authentication/stub/DevelopmentAccountSelector';
 
 export function AccountRoute() {
   const { t } = useTranslation();
@@ -19,6 +20,7 @@ export function AccountRoute() {
     const issue = accountAccessIssue(account.error, account.data?.active);
     return <main className="auth-page"><Card className="auth-card">
       <h1>{issue.title}</h1><p>{issue.message}</p>
+      <DevelopmentAccountSelector />
       {logoutError && <Alert tone="error">{logoutError}</Alert>}
       <div className="account-actions">
         <Button variant="secondary" loading={account.isFetching} onClick={() => { void account.refetch(); }}>{t("common.tryAgain")}</Button>

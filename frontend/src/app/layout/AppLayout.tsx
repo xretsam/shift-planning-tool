@@ -10,6 +10,7 @@ import { Header } from '../../shared/components/layout/Header';
 import { Sidebar } from '../../shared/components/layout/Sidebar';
 import { Alert } from '../../shared/components/ui/Alert';
 import { useCurrentUser } from '../session/useCurrentUser';
+import { DevelopmentAccountSelector } from '../authentication/stub/DevelopmentAccountSelector';
 
 export function AppLayout() {
   const { t } = useTranslation();
@@ -51,6 +52,7 @@ export function AppLayout() {
     <div className="app-shell__workspace">
       <Header title={title} profilePath={paths.profile} displayName={account.data?.fullName || identity?.username || identity?.email || t("account.yourAccount")} signingOut={signingOut}
         onMenu={() => drawerRef.current?.showModal()} onLogout={() => { void handleLogout(); }} />
+      <DevelopmentAccountSelector />
       <main id="main-content" ref={mainRef} className="main-content" tabIndex={-1}>
         {logoutError && <Alert tone="error">{logoutError}</Alert>}
         {!hasAuthorizationData(account.data) && <Alert tone="error">{t('access.missingAuthorization')}

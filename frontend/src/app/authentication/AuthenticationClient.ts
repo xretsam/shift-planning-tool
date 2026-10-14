@@ -22,6 +22,13 @@ export type AuthenticationListener = (
   snapshot: AuthenticationSnapshot,
 ) => void;
 
+/** Optional development capability supplied by a stub adapter, never by an IdP. */
+export interface DevelopmentAccountSelection {
+  accounts: readonly (AuthenticationIdentity & { email: string })[];
+  readonly selectedSubject: string;
+  selectAccount(subject: string): void;
+}
+
 
 export interface RequestAuthenticator {
   authorizeRequest(headers: Headers): Promise<void>;
@@ -31,6 +38,7 @@ export interface RequestAuthenticator {
 
 export interface AuthenticationClient 
     extends RequestAuthenticator {
+    readonly developmentAccounts?: DevelopmentAccountSelection;
         
     initialize(): Promise<void>;
 

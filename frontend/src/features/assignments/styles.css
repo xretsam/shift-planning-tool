@@ -1,0 +1,14 @@
+.assignment-staffing { display: grid; grid-template-columns: auto minmax(140px, 1fr); align-items: center; gap: 12px 24px; margin: 20px 0; }
+.assignment-staffing p { margin: 0; color: var(--muted); font-size: .9rem; }
+.assignment-staffing meter { width: 100%; height: 14px; accent-color: var(--primary); }
+.assignment-history-filter { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; margin: 24px 0 12px; }
+.assignment-history-filter .form-field { min-width: 180px; }
+.assignment-history-filter p { color: var(--muted); font-size: .8rem; }
+.assignment-form { margin-top: 20px; }
+.assignment-checks { padding: 18px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--canvas); }
+.assignment-checks .resource-heading { margin: 0 0 16px; flex-wrap: wrap; }
+.assignment-checks h3 { font-size: .95rem; }
+.assignment-conflicts { padding-left: 20px; margin: 16px 0; }
+.assignment-conflicts li { margin: 12px 0; }
+.assignment-conflicts span { display: block; font-size: .85rem; color: var(--muted); margin-top: 6px; }
+@media (max-width: 680px) { .assignment-staffing { grid-template-columns: 1fr; } }

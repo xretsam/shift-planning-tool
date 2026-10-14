@@ -26,6 +26,29 @@ with Keycloak identity bindings. The seeded administrator is `admin@spt.local`.
 Keycloak development accounts use the password configured in
 `KEYCLOAK_DEV_USER_PASSWORD` in the root `.env`.
 
+In `npm run dev:stub`, a **Development account** selector appears below the header
+and on the login and account-error screens. Choose a seeded administrator,
+department head, or employee, then click **Switch account**. Switching opens the
+overview with the selected account's backend permissions. It cancels pending reads,
+clears query/mutation caches, and discards open forms from the previous account.
+The choice is remembered in `sessionStorage` for the current tab, including reloads
+and sign-out/sign-in. Other tabs can review different accounts independently.
+
+The selector is available only in Vite development builds with stub authentication.
+Keycloak and production builds do not expose it. External IdPs continue to use their
+normal login/logout flow; the generic authentication interface only carries an
+optional development capability implemented by the stub adapter.
+
+The configured `VITE_STUB_SUBJECT`, `VITE_STUB_EMAIL`, and `VITE_STUB_USERNAME`
+remain the default account, and its subject overrides the matching seeded choice.
+Seeded selector subjects are `dev-admin`, `dev-operations-head`, `dev-alice`,
+`dev-bob`, `dev-logistics-head`, and `dev-carol`. The backend binds each local user
+to its subject on first login. If an account was previously bound with another
+subject, configure that existing subject and email in `.env.stub.local` and restart
+Vite. An unavailable account shows the account-error screen with the selector still
+available so you can switch back. Browser storage being unavailable does not
+prevent switching; it only prevents remembering the choice.
+
 From `frontend/`, copy the mode templates once if the local files do not exist,
 install dependencies, then start the matching mode:
 
@@ -424,10 +447,40 @@ Increasing required workers on a filled shift now reopens it, and reducing capac
 to the active count fills it. Shift and assignment changes invalidate both resources
 plus notifications, audit, and the admin viewer. Authentication remains provider-neutral.
 
-Code lives in `features/shift-planning/` and `pages/shifts/`. Regression tests cover
+Code lives in `features/shift-planning/`, `features/assignments/`, and `pages/shifts/`. Regression tests cover
 UTC calendar arithmetic, complete paging, permission intersections, lifecycle/history
 limits, minimal payloads, API routes, errors, and cache invalidation. Backend tests
 cover status recalculation through HTTP with an isolated PostgreSQL database.
+
+## Assignment Management
+
+Shift details provide searchable employee selection, staffing capacity, filtered
+assignment history, and confirmed assignment cancellation. The Assignments tab at
+`/shifts?view=assignments` provides the cross-shift paginated view. Staffing uses
+all history pages and counts only `ASSIGNED` rows toward capacity. Declined and
+cancelled records stay visible and prevent reassignment to the same shift.
+
+After selecting an employee, the form loads their active contract for the shift's
+UTC date and every page of their active assignments on the previous, current, and
+following dates. It checks inclusive contract dates and strict interval overlap:
+touching endpoints are allowed, and overnight shifts can conflict on adjacent dates.
+Known failures disable submission; overlapping records link to the affected shifts.
+Loading, unavailable, or malformed timing data cannot be mistaken for eligibility.
+Manual employee ID entry remains available to assignment managers without `USER_VIEW`;
+the backend performs all eligibility checks for those requests.
+
+The backend validates the final request even after successful preflight checks.
+Eligibility, capacity, lifecycle, and already-processed errors include recovery
+guidance and refresh shift, staffing, employee, and contract caches within the
+current session. Errors remain visible if the refreshed shift is no longer open.
+Cancellation confirmations include the employee, shift, and UTC start time, and
+reload the current assignment before enabling the action. Mutation callbacks respect
+the existing session and permission cache guards for both stub and external IdPs.
+
+The dedicated assignment model, API, recovery helpers, and components live in
+`features/assignments/`. Tests cover contract boundaries, UTC overlap semantics,
+retained history, missing read access, payload validation, conflict messages, and
+scoped recovery invalidation.
 
 ## Identity Provider Boundaries
 

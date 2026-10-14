@@ -58,7 +58,7 @@ export function ShiftDetailPage() {
         </div>
       </>}
     </Card>
-    <StaffingSection shift={record} assignments={assignments.data} pending={assignments.isPending} error={assignments.error} refresh={() => { void assignments.refetch(); void query.refetch(); }} />
+    <StaffingSection shift={record} assignments={assignments.data} pending={assignments.isPending} refreshing={assignments.isFetching || query.isFetching} error={assignments.error} refresh={() => { void assignments.refetch(); void query.refetch(); }} />
     {editing && <ShiftFormDialog record={record} assignments={history} onClose={() => setEditing(false)} onSaved={() => setSuccess(t('planning.saved'))} />}
     {action && <ShiftActionDialog record={record} action={action} onClose={() => setAction(null)} onSaved={() => { if (action === 'delete') navigate(paths.shifts); else setSuccess(t('planning.saved')); }} />}
   </>;

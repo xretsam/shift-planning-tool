@@ -1,13 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import { createContext, useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { AuthenticationClient, AuthenticationRedirectOptions, AuthenticationSnapshot } from './AuthenticationClient';
+import type { AuthenticationClient, AuthenticationRedirectOptions, AuthenticationSnapshot, DevelopmentAccountSelection } from './AuthenticationClient';
 import { observeAuthenticationSession } from '../session/observeAuthenticationSession';
 
 export interface AuthenticationContextValue extends AuthenticationSnapshot {
   sessionExpired: boolean;
   signingOut: boolean;
   logoutError: string | null;
+  developmentAccounts?: DevelopmentAccountSelection;
   login(options?: AuthenticationRedirectOptions): Promise<void>;
   logout(options?: AuthenticationRedirectOptions): Promise<void>;
 }
@@ -52,7 +53,8 @@ export function AuthenticationProvider({ client, children }: PropsWithChildren<{
     }
   }, [client, queries, t]);
 
-  const value = useMemo(() => ({ ...snapshot, sessionExpired, signingOut, logoutError, login, logout }),
-    [snapshot, sessionExpired, signingOut, logoutError, login, logout]);
+  const developmentAccounts = import.meta.env.DEV && snapshot.mode === 'stub' && !signingOut ? client.developmentAccounts : undefined;
+  const value = useMemo(() => ({ ...snapshot, sessionExpired, signingOut, logoutError, login, logout, developmentAccounts }),
+    [snapshot, sessionExpired, signingOut, logoutError, login, logout, developmentAccounts]);
   return <AuthenticationContext.Provider value={value}>{children}</AuthenticationContext.Provider>;
 }

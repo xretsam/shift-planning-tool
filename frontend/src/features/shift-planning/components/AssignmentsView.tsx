@@ -16,7 +16,7 @@ import { Pagination } from '../../../shared/components/ui/Pagination';
 import { QueryFeedback } from '../../../shared/components/ui/QueryFeedback';
 import { displayValue } from '../../../shared/i18n/messages';
 import { canViewDepartment, fullStaffingScope, canCancelAssignment, assignmentStatuses, planningFilters, invalidFilters, type Assignment } from '../model/planning';
-import { AssignmentCancelDialog } from './StaffingSection';
+import { AssignmentCancelDialog } from '../../assignments/components/AssignmentCancelDialog';
 import { usePlanningClock } from './usePlanningClock';
 
 export function AssignmentsView() {

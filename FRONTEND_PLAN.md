@@ -41,6 +41,11 @@ supports custom roles. Navigation and actions should reflect effective permissio
 department scope, record ownership, and record state. The backend remains responsible
 for enforcing authorization.
 
+Stub development builds now have a seeded-account selector for reviewing each role.
+It is also available on login and account-error screens. Switching clears the prior
+session's caches and open feature state, returns to the overview, and remembers the
+selected subject in the current tab. It is hidden in Keycloak mode and production.
+
 - [x] Build a responsive application layout with working navigation, current-user
   information, and logout.
 - [x] Register routes for the planned screens.
@@ -244,6 +249,16 @@ history and prevents assigning that employee to the same shift again. Mutations
 refresh shifts, assignments, notifications, audit, and the admin viewer.
 Changing required workers now recalculates the backend's OPEN/FILLED status while
 keeping draft and cancelled states unchanged.
+
+Assignment management code is separated into `frontend/src/features/assignments/`.
+The employee selector supports search and checks the active contract for the UTC
+shift date, then every page of active assignments from the neighboring dates.
+Known missing contracts and overlaps block submission; conflict details link to
+the affected shifts. The checks accept touching endpoints and account for overnight
+shifts. Accounts without employee-directory access retain ID entry with server
+validation. Staffing includes a capacity meter and filters for assignment history.
+Eligibility and conflict responses refresh shift, staffing, employee, and contract
+queries, retain the error explanation, and offer a manual eligibility refresh.
 
 ## Employee Workspace
 

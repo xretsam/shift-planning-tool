@@ -84,11 +84,13 @@ export function shiftActionAllowed(actor: Actor | undefined, shift: Shift, actio
   return action === 'publish' || fullStaffingScope(actor, shift.departmentId) && assignments !== undefined && assignments.length === 0;
 }
 export function canAssignShift(actor: Actor | undefined, shift: Shift, assignments?: Assignment[], now = Date.now()) {
-  return canAssignDepartment(actor, shift.departmentId) && fullStaffingScope(actor, shift.departmentId) && shift.status === 'OPEN'
+  return Number.isSafeInteger(shift.id) && shift.id! > 0 && Number.isSafeInteger(shift.departmentId) && shift.departmentId! > 0
+    && canAssignDepartment(actor, shift.departmentId) && fullStaffingScope(actor, shift.departmentId) && shift.status === 'OPEN'
     && futureInstant(shift.startDateTime, now) && assignments !== undefined && assignedCount(assignments) < (shift.requiredWorkers ?? 0);
 }
 export function canCancelAssignment(actor: Actor | undefined, row: Assignment, now = Date.now()) {
-  return Boolean(row.id && row.departmentId && canAssignDepartment(actor, row.departmentId) && row.status === 'ASSIGNED' && futureInstant(row.shiftStartDateTime, now));
+  return Number.isSafeInteger(row.id) && row.id! > 0 && Number.isSafeInteger(row.departmentId) && row.departmentId! > 0
+    && canAssignDepartment(actor, row.departmentId) && row.status === 'ASSIGNED' && futureInstant(row.shiftStartDateTime, now);
 }
 export const shiftSchema = z.object({
   departmentId: z.number().int().positive('admin.chooseADepartment'), shiftTypeId: z.number().int().positive('planning.chooseType'),

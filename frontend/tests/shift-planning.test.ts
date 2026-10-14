@@ -6,7 +6,8 @@ import { allPages } from '../src/shared/api/pagination.ts';
 import { QueryClient } from '@tanstack/react-query';
 import { invalidateResourceChange, resourceKeys } from '../src/app/api/resourceQueries.ts';
 import { errorMessage } from '../src/shared/i18n/messages.ts';
-import { executeShiftOperation, executeAssignmentOperation } from '../src/features/shift-planning/api/planningApi.ts';
+import { executeShiftOperation } from '../src/features/shift-planning/api/planningApi.ts';
+import { executeAssignmentOperation } from '../src/features/assignments/api/assignmentsApi.ts';
 import { calendarDays, calendarRequest, moveMonth, addDays, validDate, planningRequest, invalidFilters, canCreateShift, canEditShift, canAssignShift, canAssignDepartment, fullStaffingScope, shiftActionAllowed, shiftEditLimits, canCancelAssignment, assignedCount, shiftSchema, shiftDefaults, shiftUpdate, futureInstant, planningError, type Actor, type Shift, type Assignment } from '../src/features/shift-planning/model/planning.ts';
 
 const now = Date.parse('2026-10-13T10:00:00Z');

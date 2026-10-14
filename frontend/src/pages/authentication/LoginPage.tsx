@@ -8,6 +8,7 @@ import { Card } from '../../shared/components/ui/Card';
 import { Button } from '../../shared/components/ui/Button';
 import { Alert } from '../../shared/components/ui/Alert';
 import { Icon } from '../../shared/components/ui/Icon';
+import { DevelopmentAccountSelector } from '../../app/authentication/stub/DevelopmentAccountSelector';
 
 interface LoginLocationState { from?: string; authenticationFailed?: boolean; }
 
@@ -40,6 +41,7 @@ export function LoginPage() {
       <div className="auth-brand"><span className="brand__mark"><Icon name="calendar" size={23} /></span>{t("common.brand")}</div>
       <h1>{t("authentication.welcomeToYourWorkspace")}</h1>
       <p>{t("authentication.signInToKeepYourPeopleAndTheirPlans")}</p>
+      <DevelopmentAccountSelector />
       {sessionExpired && <Alert>{t("authentication.yourSessionHasEndedSignInAgainToContinue")}</Alert>}
       {authenticationFailed && <Alert tone="error">{t("authentication.signInWasnTCompletedPleaseTryAgain")}</Alert>}
       {loginError && <Alert tone="error">{loginError}</Alert>}

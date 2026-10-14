@@ -11,6 +11,11 @@ import {
 import {
   StubAuthenticationClient,
 } from './stub/StubAuthenticationClient';
+import { developmentAccountChoices, type DevelopmentAccountStorage } from './stub/developmentAccounts';
+
+function tabStorage(): DevelopmentAccountStorage | undefined {
+  try { return window.sessionStorage; } catch { return undefined; }
+}
 
 function requireEnvironmentValue(
   name: string,
@@ -53,14 +58,14 @@ export function createAuthenticationClient():
         ),
       });
 
-    case 'stub':
+    case 'stub': {
       if (import.meta.env.PROD) {
         throw new Error(
           t("authentication.stubAuthenticationCannotBeEnabledInProduction"),
         );
       }
 
-      return new StubAuthenticationClient({
+      const configured = {
         subject: requireEnvironmentValue(
           'VITE_STUB_SUBJECT',
           import.meta.env.VITE_STUB_SUBJECT,
@@ -71,7 +76,10 @@ export function createAuthenticationClient():
         ),
         username:
           import.meta.env.VITE_STUB_USERNAME,
-      });
+      };
+      return new StubAuthenticationClient(configured, import.meta.env.DEV
+        ? { accounts: developmentAccountChoices(configured), storage: tabStorage() } : undefined);
+    }
 
     default:
       throw new Error(

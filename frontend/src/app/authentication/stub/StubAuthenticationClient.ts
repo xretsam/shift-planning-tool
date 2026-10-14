@@ -3,7 +3,9 @@ import { BaseAuthenticationClient } from '../BaseAuthenticationClient.ts';
 import {
     AuthenticationRequiredError,
     type AuthenticationRedirectOptions,
+    type DevelopmentAccountSelection,
 } from '../AuthenticationClient.ts';
+import { rememberedDevelopmentAccount, persistDevelopmentAccount, type DevelopmentAccount, type DevelopmentAccountStorage } from './developmentAccounts.ts';
 
 export interface StubAuthenticationConfig {
     subject: string;
@@ -14,11 +16,12 @@ export interface StubAuthenticationConfig {
 export class StubAuthenticationClient
 extends BaseAuthenticationClient {
 
-    private readonly config: StubAuthenticationConfig;
+    private config: StubAuthenticationConfig;
+    readonly developmentAccounts?: DevelopmentAccountSelection;
 
     private active = false;
 
-    constructor(config: StubAuthenticationConfig) {
+    constructor(config: StubAuthenticationConfig, selection?: { accounts: readonly DevelopmentAccount[]; storage?: DevelopmentAccountStorage }) {
         super({
             mode: 'stub',
             authenticated: false,
@@ -26,6 +29,25 @@ extends BaseAuthenticationClient {
         });
 
         this.config = config;
+        if (selection) {
+            if (!selection.accounts.length || new Set(selection.accounts.map(account => account.subject)).size !== selection.accounts.length) {
+                throw new Error('developmentAccounts.invalidChoices');
+            }
+            this.config = rememberedDevelopmentAccount(selection.accounts, selection.storage);
+            const selectedSubject = () => this.config.subject;
+            this.developmentAccounts = {
+                accounts: selection.accounts,
+                get selectedSubject() { return selectedSubject(); },
+                selectAccount: subject => {
+                    const account = selection.accounts.find(choice => choice.subject === subject);
+                    if (!account) throw new Error('developmentAccounts.unknownAccount');
+                    persistDevelopmentAccount(account.subject, selection.storage);
+                    this.config = account;
+                    this.active = true;
+                    this.publishSnapshot();
+                },
+            };
+        }
     }
 
     protected async initializeClient(): Promise<void> {
@@ -77,6 +99,10 @@ extends BaseAuthenticationClient {
     protected override expireSession(): void {
         this.active = false;
         this.publishSnapshot();
+    }
+
+    override handleUnauthorized(headers: Headers): void {
+        if (headers.get('X-Dev-Subject') === this.config.subject) this.expireSession();
     }
 
     private publishSnapshot(): void {
