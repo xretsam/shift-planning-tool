@@ -23,6 +23,8 @@ public class NotificationService {
     private final AuthorizationService authorizationService;
     private final NotificationAccessPolicy notificationAccessPolicy;
 
+    // Event listeners call this after the assignment transaction has committed.
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
     public NotificationResponse createNotification(
             Long recipientUserId,
             NotificationType type,

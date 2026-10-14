@@ -50,7 +50,7 @@ export function AppLayout() {
         onNavigate={() => drawerRef.current?.close()} onClose={() => drawerRef.current?.close()} /></div>
     </dialog>
     <div className="app-shell__workspace">
-      <Header title={title} profilePath={paths.profile} displayName={account.data?.fullName || identity?.username || identity?.email || t("account.yourAccount")} signingOut={signingOut}
+      <Header title={title} profilePath={paths.profile} notificationsPath={paths.notifications} displayName={account.data?.fullName || identity?.username || identity?.email || t("account.yourAccount")} signingOut={signingOut}
         onMenu={() => drawerRef.current?.showModal()} onLogout={() => { void handleLogout(); }} />
       <DevelopmentAccountSelector />
       <main id="main-content" ref={mainRef} className="main-content" tabIndex={-1}>

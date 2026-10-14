@@ -30,7 +30,7 @@ All planned sections have registered routes and styled placeholders. `/` opens t
 workspace overview. The admin data workspace loads and updates backend records
 and is restricted to active accounts with the backend `SYSTEM_ADMIN` role.
 Navigation and direct routes check backend permissions. Department, employee,
-contract, shift-type, shift-planning, and employee-workspace workflows are implemented;
+contract, shift-type, shift-planning, employee-workspace, and notification workflows are implemented;
 the remaining feature pages are planned. See
 [frontend/README.md](frontend/README.md) for component usage and organization.
 
@@ -283,8 +283,7 @@ Confirmation reloads the assignment and checks ownership, status, and UTC start
 time before enabling submission. A decline refreshes personal and management
 assignment queries, shift staffing/status, notifications, and audit data. Conflicts
 retain their explanation and refresh changed records. Profile and notifications
-links are available from all personal screens; the notifications page remains
-planned for its own feature.
+links are available from all personal screens.
 
 ## Roles and Permissions
 
@@ -301,12 +300,30 @@ API: `/api/roles` and user role-assignment operations.
 
 API: `/api/notifications` with the current application user's ID.
 
-- [ ] Display paginated personal notifications with title, message, timestamp, and
+- [x] Display paginated personal notifications with title, message, timestamp, and
   read status.
-- [ ] Mark individual notifications as read.
-- [ ] Open the related shift or assignment when access permits.
-- [ ] Refresh notifications after relevant actions or through periodic refetching.
+- [x] Mark individual notifications as read.
+- [x] Open the related shift or assignment when access permits.
+- [x] Refresh notifications after relevant actions or through periodic refetching.
   Live delivery and a dedicated unread-count endpoint are not part of the current API.
+
+Implemented at `/notifications`, with a header shortcut, newest-first paging,
+read/unread badges, read timestamps, and unread counts explicitly limited to the
+current page. The query always uses the current account's ID, including for globally
+privileged accounts. The inbox refreshes every minute while active, when focus returns,
+after relevant mutations, or manually. Marking read uses a bodyless POST and refreshes
+notification and admin-viewer caches through the existing session guards.
+
+Related records load on demand. Assignment links use the personal detail route only
+after ownership is checked; other accessible assignments link to the shift. Missing
+records, lost access, and request failures receive distinct feedback. Notification
+timestamps lack offsets in the API, so they are displayed as server wall time without
+browser timezone conversion. Backend titles/messages are displayed as provided.
+
+The backend notification writer now uses a separate transaction because its event
+listeners run after the assignment transaction commits. Regression tests verify
+committed-event delivery, rollback suppression, recipient ownership, and idempotent
+mark-as-read behavior. No database migration or live-delivery service is required.
 
 ## Audit History
 

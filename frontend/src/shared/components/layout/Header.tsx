@@ -7,12 +7,13 @@ interface HeaderProps {
   title: string;
   displayName: string;
   profilePath: string;
+  notificationsPath: string;
   signingOut: boolean;
   onMenu: () => void;
   onLogout: () => void;
 }
 
-export function Header({ title, displayName, profilePath, signingOut, onMenu, onLogout }: HeaderProps) {
+export function Header({ title, displayName, profilePath, notificationsPath, signingOut, onMenu, onLogout }: HeaderProps) {
   const { t } = useTranslation();
   const initials = displayName.split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
   return <header className="header">
@@ -23,6 +24,7 @@ export function Header({ title, displayName, profilePath, signingOut, onMenu, on
       <span className="header__title">{title}</span>
     </div>
     <div className="header__account">
+      <Link to={notificationsPath} className="button button--ghost button--sm" aria-label={t('navigation.notifications')} title={t('navigation.notifications')}><Icon name="bell" size={18} /></Link>
       <Link to={profilePath} className="header__profile" aria-label={t("navigation.myProfileDisplayname", { displayName: displayName })}>
         <span className="avatar" aria-hidden="true">{initials || t('common.fallbackInitial')}</span>
         <span className="header__name" title={displayName}>{displayName}</span>

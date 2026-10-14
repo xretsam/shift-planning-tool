@@ -1,0 +1,11 @@
+.notification-list { list-style: none; padding: 0; margin: 0 0 24px; display: grid; gap: 16px; }
+.notification-card { padding: 22px 24px; }
+.notification-card--unread { border-left: 4px solid var(--primary); }
+.notification-card__heading { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+.notification-card__heading h2 { font-size: 1rem; overflow-wrap: anywhere; }
+.notification-card__heading .badge { flex-shrink: 0; }
+.notification-card__metadata { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 10px; font-size: .78rem; color: var(--muted); }
+.notification-card__message { margin: 18px 0; font-size: .9rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.notification-card .resource-actions { margin-top: 16px; }
+.notification-card .alert { margin-top: 16px; }
+@media (max-width: 680px) { .notification-card { padding: 20px; } .notification-card__metadata { flex-direction: column; } }

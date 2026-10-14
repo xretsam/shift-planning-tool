@@ -214,7 +214,7 @@ their corresponding backend view permission; the roles entry accepts any role
 management permission. Notifications and profile are available to active accounts.
 Managers get a shift-planning overview action; other users with `SHIFT_VIEW` get a
 personal-schedule action. Read-only shift access remains available with `SHIFT_VIEW`.
-Notifications, role administration, and audit screens remain planned placeholders.
+Role administration and audit screens remain planned placeholders.
 Shift planning is implemented at `/shifts`; personal schedule and contracts are
 available at `/my-schedule` and `/my-contracts`.
 
@@ -512,13 +512,49 @@ empty state; request failures remain retryable. Personal schedule access require
 All personal queries force the current account ID. Changing employee IDs in the URL
 cannot broaden scope, even for an administrator. Detail pages check ownership before
 rendering records or requesting related resources. Links to profile preferences,
-notifications, personal schedule, and personal contracts respect read access. The
-notification link opens its existing placeholder until that feature is implemented.
+notifications, personal schedule, and personal contracts respect read access.
 
 Code lives in `features/employee-workspace/` and `pages/employee-workspace/` and shares
 the existing authentication, resource-query, confirmation, and UTC formatting helpers.
 Tests cover strict ownership, current-account filters, decline lifecycle rules, UTC
 offsets/overnight timing, complete calendar paging, API requests, and cache invalidation.
+
+## Notifications
+
+`/notifications` shows the current account's inbox, with newest-first paging,
+titles, messages, event types, timestamps, read/unread badges, and individual
+mark-as-read actions. A header bell opens the inbox from any feature. Recipient IDs
+in the URL cannot change the personal scope, including for administrators. Read
+updates use a bodyless POST and invalidate notifications plus the admin viewer.
+Mutation callbacks use the existing account/session cache guards.
+
+The inbox refreshes every minute while active, when browser focus returns, after
+relevant assignment/shift changes, or manually. The backend has no read-state filter,
+mark-all operation, unread-count endpoint, or push delivery. The displayed unread
+count is explicitly for the current page. The page does not invent unsupported
+query parameters or fetch the entire inbox to obtain a global count.
+
+Related shifts and assignments load only when requested. Access is checked before
+offering a link, and missing, forbidden, and failed lookups have distinct feedback.
+Owned assignments open personal details; other accessible assignments open their
+shift. Accounts without `SHIFT_VIEW` can still read and mark their notifications,
+but cannot load related scheduling records. Opening a related item does not
+automatically change read status.
+
+Notification titles/messages remain backend data. Their `createdAt` and `readAt`
+are offset-free `LocalDateTime` fields, so the UI formats the supplied wall values
+and labels them as server time without converting through the browser timezone.
+Explicitly offset timestamps, if supplied, are displayed in UTC.
+
+The backend's event listeners run after assignment transactions commit. The
+notification writer now uses `REQUIRES_NEW` so those writes are actually persisted.
+The database regression reproduces the previous missing-notification behavior and
+checks committed delivery, rollback suppression, recipient access, and idempotent
+read timestamps. No schema migration is required.
+
+Code lives in `features/notifications/` and `pages/notifications/`. Frontend tests
+cover personal scope, unsupported-filter exclusion, polling configuration, read
+requests, target permissions/ownership, timestamp semantics, and cache invalidation.
 
 ## Identity Provider Boundaries
 
