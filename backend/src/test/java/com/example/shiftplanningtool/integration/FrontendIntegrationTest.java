@@ -94,6 +94,31 @@ class FrontendIntegrationTest extends PostgresTestContainerConfig {
     }
 
     @Test
+    void staffingChangesRecalculatePublishedStatusAndPreserveDrafts() throws Exception {
+        var type = shiftTypes.save(ShiftTypeTestFactory.shiftType(department, "Capacity type", LocalTime.of(8, 0), 480));
+        var shift = ShiftTestFactory.shift(department, type, LocalDate.of(2025, 7, 20), 1);
+        shift.publish();
+        shift.markFilled();
+        shifts.save(shift);
+        assignments.save(new ShiftAssignment(shift, colleague, actor));
+
+        mvc.perform(authenticated(patch("/api/shifts/" + shift.getId()))
+                        .contentType("application/json").content("{\"requiredWorkers\":2}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("OPEN"));
+        mvc.perform(authenticated(patch("/api/shifts/" + shift.getId()))
+                        .contentType("application/json").content("{\"requiredWorkers\":1}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FILLED"));
+
+        var draft = shifts.save(ShiftTestFactory.shift(department, type, LocalDate.of(2025, 7, 21), 1));
+        mvc.perform(authenticated(patch("/api/shifts/" + draft.getId()))
+                        .contentType("application/json").content("{\"requiredWorkers\":2}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DRAFT"));
+    }
+
+    @Test
     void shiftTypeDeletionExplainsExistingShiftDependency() throws Exception {
         var type = shiftTypes.save(ShiftTypeTestFactory.shiftType(department, "Used type", LocalTime.of(8, 0), 480));
         var shift = shifts.save(ShiftTestFactory.shift(department, type, LocalDate.of(2025, 7, 20), 1));

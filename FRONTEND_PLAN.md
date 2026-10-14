@@ -30,8 +30,8 @@ All planned sections have registered routes and styled placeholders. `/` opens t
 workspace overview. The admin data workspace loads and updates backend records
 and is restricted to active accounts with the backend `SYSTEM_ADMIN` role.
 Navigation and direct routes check backend permissions. Department, employee, and
-contract and shift-type workflows are implemented; the remaining feature pages are
-planned. See
+contract, shift-type, and shift-planning workflows are implemented; the remaining
+feature pages are planned. See
 [frontend/README.md](frontend/README.md) for component usage and organization.
 
 ## Access and Navigation
@@ -44,7 +44,7 @@ for enforcing authorization.
 - [x] Build a responsive application layout with working navigation, current-user
   information, and logout.
 - [x] Register routes for the planned screens.
-- [x] Register department, employee, contract, and shift-type detail views. Add remaining detail
+- [x] Register department, employee, contract, shift-type, and shift detail views. Add remaining detail
   routes with their corresponding features.
 - [x] Provide a management entry point and a personal schedule entry point according
   to the user's access.
@@ -173,7 +173,7 @@ API: `/api/shift-types`.
 - [x] Display paginated department-specific shift types with name and active filters.
 - [x] Create and edit name, description, color, start time, and duration.
 - [x] Activate, deactivate, and delete types where permitted.
-- [ ] Offer active types from the selected department when creating shifts.
+- [x] Offer active types from the selected department when creating shifts.
 - [x] Display backend dependency errors when a type cannot be deleted.
 
 Implemented at `/shift-types` and `/shift-types/:shiftTypeId`, with URL filters,
@@ -183,47 +183,67 @@ use `SHIFT_VIEW_ALL` and `SHIFT_EDIT_ALL` respectively, or system-administrator
 scope. A type's department is fixed after creation. Existing shifts retain their
 saved timing and appearance; new shifts use the updated settings. The backend now
 returns a validation explanation instead of a generic server error when deletion
-is blocked by existing shifts. Selecting active types in the shift creation form
-will be completed with Shift Planning; the existing admin shift editor already
-limits replacement choices to active types in the same department.
+is blocked by existing shifts. The Shift Planning creation form offers active types
+in the selected department; the admin shift editor also limits replacement choices
+to active types in the same department.
 
 ## Shift Planning
 
 API: `/api/shifts`, including publish and cancel operations.
 
-- [ ] Provide a calendar and a list view with date-range, department, shift-type,
+- [x] Provide a calendar and a list view with date-range, department, shift-type,
   and status filters.
-- [ ] Show shift timing, notes, required workers, and draft, open, filled, or
+- [x] Show shift timing, notes, required workers, and draft, open, filled, or
   cancelled status. Handle shifts that end on the following day.
-- [ ] Create draft shifts and edit fields permitted by the backend.
-- [ ] Publish drafts, cancel future shifts, and delete eligible drafts.
-- [ ] Show assigned staffing and remaining capacity using assignment data.
-- [ ] Explain invalid actions before submission where the necessary data is known,
+- [x] Create draft shifts and edit fields permitted by the backend.
+- [x] Publish drafts, cancel future shifts, and delete eligible drafts.
+- [x] Show assigned staffing and remaining capacity using assignment data.
+- [x] Explain invalid actions before submission where the necessary data is known,
   and display backend errors if the state has changed.
-- [ ] Fetch all necessary pages for a calendar range so shifts are not omitted.
+- [x] Fetch all necessary pages for a calendar range so shifts are not omitted.
 
 Shift type changes are limited to drafts without assignment history. Date changes
 are blocked once assignment history exists, staffing cannot be reduced below the
 active assignment count, and started shifts cannot be edited. Deletion is limited
 to future drafts without assignment history.
 
+Implemented at `/shifts` and `/shifts/:shiftId`, with calendar, paginated list,
+and assignment views. View, month, filters, and paging are held in the URL. The
+Monday-first calendar loads all pages for its visible six-week range, intersected
+with explicit date filters. Scheduling uses UTC, including overnight end dates.
+Staffing details load all assignment history pages before enabling timing changes
+or draft deletion. When the backend returns only the current employee's assignments,
+the page labels that partial scope and withholds total capacity. Read and write
+department permissions are checked separately. Lifecycle actions are confirmed
+and rechecked before submission; the backend still decides whether a write succeeds.
+
 ## Assignment Management
 
 API: `/api/shift-assignments`.
 
-- [ ] Show assignments within shift details, including employee, assigning user,
+- [x] Show assignments within shift details, including employee, assigning user,
   and assigned, declined, or cancelled status.
-- [ ] Assign employees to future open shifts and cancel assignments where permitted.
-- [ ] Provide a filtered, paginated assignment view by shift, employee, department,
+- [x] Assign employees to future open shifts and cancel assignments where permitted.
+- [x] Provide a filtered, paginated assignment view by shift, employee, department,
   date range, and status.
-- [ ] Display eligibility and conflict errors for inactive employees, department
+- [x] Display eligibility and conflict errors for inactive employees, department
   mismatch, missing active contracts, duplicate assignments, overlaps, and capacity.
-- [ ] Refresh shifts and assignments together after changes; the backend recalculates
+- [x] Refresh shifts and assignments together after changes; the backend recalculates
   open or filled status from active staffing.
 
 Assignment eligibility requires an active employee in the shift's department with
 an active contract covering the shift date. Backend validation must decide whether
 an assignment succeeds even when the interface has already checked eligibility.
+
+Implemented in shift details and the Assignments view in Shift Planning. The
+selector offers active employees from the shift's department without any existing
+assignment history on that shift. Accounts without employee-directory permission
+can enter an employee ID; backend eligibility checks still apply. Contract and
+overlap failures are displayed with translated explanations. Cancellation preserves
+history and prevents assigning that employee to the same shift again. Mutations
+refresh shifts, assignments, notifications, audit, and the admin viewer.
+Changing required workers now recalculates the backend's OPEN/FILLED status while
+keeping draft and cancelled states unchanged.
 
 ## Employee Workspace
 

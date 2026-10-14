@@ -12,6 +12,7 @@ export const paths = {
   contracts: '/contracts',
   contractDetail: (id: number) => `/contracts/${id}`,
   shifts: '/shifts',
+  shiftDetail: (id: number) => `/shifts/${id}`,
   shiftTypes: '/shift-types',
   shiftTypeDetail: (id: number) => `/shift-types/${id}`,
   roles: '/roles',

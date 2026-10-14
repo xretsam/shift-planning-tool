@@ -1,0 +1,24 @@
+.planning-views { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+.planning-month { flex-wrap: wrap; }
+.planning-month h2 { font-size: 1.3rem; }
+.planning-calendar { overflow: hidden; margin-bottom: 24px; }
+.planning-calendar__scroll { overflow-x: auto; }
+.planning-calendar__weekdays, .planning-calendar__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); min-width: 840px; }
+.planning-calendar__weekdays { background: var(--canvas); border-bottom: 1px solid var(--border); }
+.planning-calendar__weekdays span { padding: 14px 12px; color: var(--muted); font-size: .8rem; font-weight: 600; }
+.planning-day { min-height: 150px; padding: 10px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.planning-day:nth-child(7n) { border-right: 0; }
+.planning-day--outside { background: var(--canvas); }
+.planning-day--outside time { color: var(--muted); }
+.planning-day__heading { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-bottom: 8px; }
+.planning-day__heading time { display: inline-grid; place-items: center; width: 28px; height: 28px; font-size: .85rem; }
+.planning-day--today time { background: var(--primary); color: white; border-radius: 50%; }
+.planning-calendar__shift { display: grid; gap: 5px; padding: 10px 8px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 8px; text-decoration: none; color: var(--text); background: var(--surface); font-size: .7rem; overflow-wrap: anywhere; }
+.planning-calendar__shift:hover { border-color: var(--primary); }
+.planning-calendar__shift .shift-type-appearance { font-size: .8rem; }
+.planning-calendar__shift .badge { justify-self: start; }
+.planning-timing { display: grid; gap: 5px; line-height: 1.5; }
+.planning-note { grid-column: 1 / -1; }
+.planning-note-value { white-space: pre-wrap; }
+.planning-table .data-table { min-width: 850px; }
+@media (max-width: 680px) { .planning-month .resource-actions { width: 100%; } .planning-month .resource-actions button { flex: 1; } }

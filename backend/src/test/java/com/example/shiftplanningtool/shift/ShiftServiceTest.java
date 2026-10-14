@@ -48,6 +48,8 @@ class ShiftServiceTest {
     @Mock
     private ShiftPolicyService shiftPolicyService;
     @Mock
+    private ShiftStatusManager shiftStatusManager;
+    @Mock
     private ShiftAssignmentService shiftAssignmentService;
     @Mock
     private AuthorizationService authorizationService;
@@ -85,6 +87,7 @@ class ShiftServiceTest {
                 shiftTypeRepository,
                 shiftMapper,
                 shiftPolicyService,
+                shiftStatusManager,
                 shiftAssignmentService,
                 shiftAccessPolicy,
                 authorizationService,
@@ -343,6 +346,7 @@ class ShiftServiceTest {
         assertSame(shiftResponse, result);
         verify(existingShift).changeDate(newDate);
         verify(existingShift).changeRequiredWorkers(5);
+        verify(shiftStatusManager).recalculateStatus(existingShift);
         verify(existingShift).changeNote("updated note");
     }
 
@@ -400,6 +404,7 @@ class ShiftServiceTest {
         PageRequest pageable = PageRequest.of(0, 20);
         Page<Shift> shiftsPage = new PageImpl<>(List.of(existingShift), pageable, 1);
 
+        when(shiftAccessPolicy.applyViewScope(any(), eq(filterRequest))).thenReturn(filterRequest);
         when(shiftRepository.findAll(any(Specification.class), eq(pageable))).thenReturn(shiftsPage);
         when(shiftMapper.toResponse(existingShift)).thenReturn(shiftResponse);
 

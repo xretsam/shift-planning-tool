@@ -1,7 +1,7 @@
 # Frontend UI Foundation
 
 The frontend uses React, TypeScript, and Vite. It provides an application shell,
-an overview, account preferences, department, employee, contract, and shift-type
+an overview, account preferences, department, employee, contract, shift-type, and shift-planning
 management, and placeholder screens for the remaining initial scope.
 An administrator data workspace also reads and updates backend records.
 
@@ -190,8 +190,8 @@ their corresponding backend view permission; the roles entry accepts any role
 management permission. Notifications and profile are available to active accounts.
 Managers get a shift-planning overview action; other users with `SHIFT_VIEW` get a
 personal-schedule action. Read-only shift access remains available with `SHIFT_VIEW`.
-Shift planning, notifications, role administration, and audit screens
-remain planned placeholders.
+The personal schedule, notifications, role administration, and audit screens
+remain planned placeholders. Shift planning is implemented at `/shifts`.
 
 Admin resource choices require the resource's read permission. Edit and lifecycle
 controls also check operation permissions, known department scope, ownership,
@@ -282,8 +282,8 @@ Open `/admin/data` as the seeded administrator. The workspace supports:
 
 Notifications require a recipient ID and default to the current backend user.
 Record creation, deletion, and role assignment use the dedicated department,
-employee, and contract workflows. Assigning employees to shifts remains part of
-the planned scheduling feature. Contract and employee changes can invalidate
+employee, contract, and shift-planning workflows. Shift details support assigning
+employees and cancelling assignments. Contract and employee changes can invalidate
 future assignments; the form explains this effect. Shift timing fields are locked
 when publication state or assignment history prevents changing them.
 
@@ -383,10 +383,51 @@ open and recommends deactivation. No database migration is needed.
 
 Code lives in `features/shift-types/`, with route composition in `pages/shift-types/`.
 Shared resource mutations refresh type lists, active choices, shift data, assignments,
-and the admin viewer. Shift creation will use active types from its selected
-department when that feature is implemented. Frontend tests cover permissions,
+and the admin viewer. Shift creation offers active types from its selected
+department. Frontend tests cover permissions,
 validation, overnight timing, minimal requests, and invalidation. Backend tests
 cover the dependency check and HTTP error/204 behavior using an isolated database.
+
+## Shift Planning
+
+`/shifts` has a month calendar, paginated list, and paginated assignment view.
+Calendar/list filters cover department, type, status, and inclusive UTC date range.
+Assignment filters cover shift ID, employee ID, department, status, and date range.
+View, calendar month, filters, and paging are shareable URL parameters. The calendar
+fetches every page in the visible six-week range, intersected with date filters.
+On narrow screens, the calendar and tables scroll inside accessible regions.
+
+`/shifts/:shiftId` shows saved type appearance, explicit UTC start/end dates,
+required workers, notes, status, staffing, and assignment history. Creating a shift
+offers active types in the selected department and saves a draft. Edits use minimal
+PATCH bodies so unchanged type snapshots are preserved. The department stays fixed;
+type changes require a draft without assignment history, date changes require no
+assignment history, and required workers cannot drop below active assignments.
+Started and cancelled shifts have their lifecycle controls disabled. Publication,
+cancellation, eligible draft deletion, and assignment cancellation use confirmation
+dialogs that recheck the current record. Shift cancellation cancels active assignments.
+
+Base grants are `SHIFT_VIEW`, `SHIFT_EDIT`, and `SHIFT_ASSIGN`; their corresponding
+`*_ALL` grants or `SYSTEM_ADMIN` permission extend department scope. Role names
+alone do not grant actions. Creation uses the intersection of read and edit scope.
+The backend lists only an ordinary employee's own assignments; those are labelled
+as partial staffing, with no total-capacity claim. Timing changes and draft deletion
+require complete assignment history. Editors without full staffing access can still
+change notes and required workers, with backend staffing validation.
+
+Assignment creation offers active employees in the same department and excludes
+any employee already present in assignment history, including cancelled/declined
+records. Without `USER_VIEW`, an authorized assignment manager can enter an employee
+ID. The backend checks active contracts, overlapping shifts, department, history,
+start time, and capacity; failures use existing translated API error messages.
+Increasing required workers on a filled shift now reopens it, and reducing capacity
+to the active count fills it. Shift and assignment changes invalidate both resources
+plus notifications, audit, and the admin viewer. Authentication remains provider-neutral.
+
+Code lives in `features/shift-planning/` and `pages/shifts/`. Regression tests cover
+UTC calendar arithmetic, complete paging, permission intersections, lifecycle/history
+limits, minimal payloads, API routes, errors, and cache invalidation. Backend tests
+cover status recalculation through HTTP with an isolated PostgreSQL database.
 
 ## Identity Provider Boundaries
 

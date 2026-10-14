@@ -34,6 +34,7 @@ public class ShiftService {
     private final ShiftTypeRepository shiftTypeRepository;
     private final ShiftMapper shiftMapper;
     private final ShiftPolicyService shiftPolicyService;
+    private final ShiftStatusManager shiftStatusManager;
     private final ShiftAssignmentService shiftAssignmentService;
     private final ShiftAccessPolicy shiftAccessPolicy;
     private final AuthorizationService authorizationService;
@@ -145,6 +146,7 @@ public class ShiftService {
 
         if (request.getRequiredWorkers() != null) {
             existing.changeRequiredWorkers(targetRequiredWorkers);
+            shiftStatusManager.recalculateStatus(existing);
         }
 
         if (request.getNote() != null) {
