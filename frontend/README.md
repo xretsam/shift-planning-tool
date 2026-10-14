@@ -1,8 +1,9 @@
 # Frontend UI Foundation
 
 The frontend uses React, TypeScript, and Vite. It provides an application shell,
-an overview, account preferences, department, employee, contract, shift-type, and shift-planning
-management, and placeholder screens for the remaining initial scope.
+an overview, account preferences, department, employee, contract, shift-type, and
+shift-planning management, an employee workspace, and placeholder screens for the
+remaining initial scope.
 An administrator data workspace also reads and updates backend records.
 
 ## Local Development
@@ -213,8 +214,9 @@ their corresponding backend view permission; the roles entry accepts any role
 management permission. Notifications and profile are available to active accounts.
 Managers get a shift-planning overview action; other users with `SHIFT_VIEW` get a
 personal-schedule action. Read-only shift access remains available with `SHIFT_VIEW`.
-The personal schedule, notifications, role administration, and audit screens
-remain planned placeholders. Shift planning is implemented at `/shifts`.
+Notifications, role administration, and audit screens remain planned placeholders.
+Shift planning is implemented at `/shifts`; personal schedule and contracts are
+available at `/my-schedule` and `/my-contracts`.
 
 Admin resource choices require the resource's read permission. Edit and lifecycle
 controls also check operation permissions, known department scope, ownership,
@@ -481,6 +483,42 @@ The dedicated assignment model, API, recovery helpers, and components live in
 `features/assignments/`. Tests cover contract boundaries, UTC overlap semantics,
 retained history, missing read access, payload validation, conflict messages, and
 scoped recovery invalidation.
+
+## Employee Workspace
+
+`/my-schedule` provides a personal month calendar and paginated assignment list,
+with assignment-status and inclusive UTC date filters. The calendar fetches every
+page of the visible six-week range, intersected with explicit filters. Calendar
+entries and list rows open `/my-schedule/assignments/:assignmentId`, showing UTC
+start/end dates (including overnight shifts), department, duration, status, assigning
+user, and the shift note when the account can read that department's shift.
+
+Employees can decline their own `ASSIGNED` assignments strictly before the start
+instant. Confirmation reloads the record and rechecks ownership, status, and timing;
+the backend performs the final validation. Decline uses a bodyless PATCH and refreshes
+personal schedule, management staffing, shift status, notification, audit, and admin
+viewer caches. Declined records remain in history and cannot be declined again or
+reassigned to the same shift. Changed-state errors retain recovery guidance and
+refresh the record, while session/permission changes suppress old callbacks.
+
+`/my-contracts` independently requires `USER_VIEW` and displays the current employee's
+paginated contract history with status/type filters and a date-specific active-contract
+lookup. `/my-contracts/:contractId` is always read-only, including for accounts with
+management permissions. These pages do not request employee-directory options or
+provide create, edit, or delete controls. A missing active contract is an ordinary
+empty state; request failures remain retryable. Personal schedule access requires
+`SHIFT_VIEW`.
+
+All personal queries force the current account ID. Changing employee IDs in the URL
+cannot broaden scope, even for an administrator. Detail pages check ownership before
+rendering records or requesting related resources. Links to profile preferences,
+notifications, personal schedule, and personal contracts respect read access. The
+notification link opens its existing placeholder until that feature is implemented.
+
+Code lives in `features/employee-workspace/` and `pages/employee-workspace/` and shares
+the existing authentication, resource-query, confirmation, and UTC formatting helpers.
+Tests cover strict ownership, current-account filters, decline lifecycle rules, UTC
+offsets/overnight timing, complete calendar paging, API requests, and cache invalidation.
 
 ## Identity Provider Boundaries
 

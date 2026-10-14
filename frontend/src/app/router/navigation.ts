@@ -11,6 +11,7 @@ export const navigationGroups: FeatureNavigationGroup[] = [
   { label: "navigation.workspace", items: [
     { label: "navigation.overview", path: paths.root, feature: 'overview', icon: 'grid' },
     { label: "navigation.mySchedule", path: paths.schedule, feature: 'schedule', icon: 'calendar' },
+    { label: 'workspace.myContracts', path: paths.myContracts, feature: 'myContracts', icon: 'file' },
     { label: "navigation.shiftPlanning", path: paths.shifts, feature: 'shifts', icon: 'clock' },
     { label: "navigation.notifications", path: paths.notifications, feature: 'notifications', icon: 'bell' },
     { label: "account.title", path: paths.profile, feature: 'profile', icon: 'user' },

@@ -24,6 +24,10 @@ import { AccountRoute } from './AccountRoute';
 import { FeatureRoute } from './FeatureRoute';
 import type { Feature } from './featureAccess';
 import { ProfilePage } from '../../pages/account/ProfilePage';
+import { MySchedulePage } from '../../pages/employee-workspace/MySchedulePage';
+import { MyAssignmentDetailPage } from '../../pages/employee-workspace/MyAssignmentDetailPage';
+import { MyContractsPage } from '../../pages/employee-workspace/MyContractsPage';
+import { MyContractDetailPage } from '../../pages/employee-workspace/MyContractDetailPage';
 
 export const router = createBrowserRouter([
   { path: paths.login, element: <LoginPage /> },
@@ -32,6 +36,8 @@ export const router = createBrowserRouter([
     { element: <AccountRoute />, errorElement: <RouteErrorPage />, children: [
       { element: <AppLayout />, children: [
         { path: paths.root, element: <HomePage /> },
+        { element: <FeatureRoute feature="schedule" />, children: [{ path: paths.schedule, element: <MySchedulePage /> }, { path: '/my-schedule/assignments/:assignmentId', element: <MyAssignmentDetailPage /> }] },
+        { element: <FeatureRoute feature="myContracts" />, children: [{ path: paths.myContracts, element: <MyContractsPage /> }, { path: '/my-contracts/:contractId', element: <MyContractDetailPage /> }] },
         { element: <FeatureRoute feature="departments" />, children: [{ path: paths.departments, element: <DepartmentsPage /> }, { path: '/departments/:departmentId', element: <DepartmentDetailPage /> }] },
         { element: <FeatureRoute feature="users" />, children: [{ path: paths.users, element: <UsersPage /> }, { path: '/users/:userId', element: <UserDetailPage /> }] },
         { element: <FeatureRoute feature="contracts" />, children: [{ path: paths.contracts, element: <ContractsPage /> }, { path: '/contracts/:contractId', element: <ContractDetailPage /> }] },
@@ -39,7 +45,7 @@ export const router = createBrowserRouter([
         { element: <FeatureRoute feature="shiftTypes" />, children: [{ path: paths.shiftTypes, element: <ShiftTypesPage /> }, { path: '/shift-types/:shiftTypeId', element: <ShiftTypeDetailPage /> }] },
         { path: paths.profile, element: <ProfilePage /> },
         { element: <AdminRoute />, errorElement: <RouteErrorPage />, children: [{ path: paths.adminData, element: <AdminDataPage /> }] },
-        ...(['schedule', 'notifications', 'roles', 'audit'] as const satisfies readonly Feature[])
+        ...(['notifications', 'roles', 'audit'] as const satisfies readonly Feature[])
           .map(feature => ({ element: <FeatureRoute feature={feature} />, children: [{ path: paths[feature], element: <PlannedPage /> }] })),
         { path: '*', element: <NotFoundPage /> },
       ] },

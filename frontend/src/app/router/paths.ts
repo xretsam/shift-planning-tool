@@ -4,6 +4,9 @@ export const paths = {
 
   root: '/',
   schedule: '/my-schedule',
+  myAssignmentDetail: (id: number) => `/my-schedule/assignments/${id}`,
+  myContracts: '/my-contracts',
+  myContractDetail: (id: number) => `/my-contracts/${id}`,
   notifications: '/notifications',
   departments: '/departments',
   departmentDetail: (id: number) => `/departments/${id}`,

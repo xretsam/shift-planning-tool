@@ -29,9 +29,9 @@ The application uses React, TypeScript, and Vite. It already contains:
 All planned sections have registered routes and styled placeholders. `/` opens the
 workspace overview. The admin data workspace loads and updates backend records
 and is restricted to active accounts with the backend `SYSTEM_ADMIN` role.
-Navigation and direct routes check backend permissions. Department, employee, and
-contract, shift-type, and shift-planning workflows are implemented; the remaining
-feature pages are planned. See
+Navigation and direct routes check backend permissions. Department, employee,
+contract, shift-type, shift-planning, and employee-workspace workflows are implemented;
+the remaining feature pages are planned. See
 [frontend/README.md](frontend/README.md) for component usage and organization.
 
 ## Access and Navigation
@@ -262,11 +262,29 @@ queries, retain the error explanation, and offer a manual eligibility refresh.
 
 ## Employee Workspace
 
-- [ ] Provide a personal schedule as a calendar and a paginated list.
-- [ ] Show assignment details, shift timing, department, and assignment status.
-- [ ] Allow employees to decline their own active assignments before the shift starts.
-- [ ] Provide read-only access to personal contract history and active contract details.
-- [ ] Link to profile preferences and notifications.
+- [x] Provide a personal schedule as a calendar and a paginated list.
+- [x] Show assignment details, shift timing, department, and assignment status.
+- [x] Allow employees to decline their own active assignments before the shift starts.
+- [x] Provide read-only access to personal contract history and active contract details.
+- [x] Link to profile preferences and notifications.
+
+Implemented at `/my-schedule`, `/my-schedule/assignments/:assignmentId`,
+`/my-contracts`, and `/my-contracts/:contractId`. Personal list and calendar queries
+always use the current account's ID, regardless of URL parameters or global grants.
+Details check ownership before showing records or loading related shift data. The
+calendar loads every page for its visible UTC range and includes overnight timing.
+Status/date filters and paging are shareable in the URL. Personal contracts have
+status/type filters, a date-specific active-contract lookup, and no editing controls,
+including for managers and administrators. Schedule access requires `SHIFT_VIEW`;
+personal contract access independently requires `USER_VIEW`.
+
+Decline uses the backend's PATCH operation for owned, active, future assignments.
+Confirmation reloads the assignment and checks ownership, status, and UTC start
+time before enabling submission. A decline refreshes personal and management
+assignment queries, shift staffing/status, notifications, and audit data. Conflicts
+retain their explanation and refresh changed records. Profile and notifications
+links are available from all personal screens; the notifications page remains
+planned for its own feature.
 
 ## Roles and Permissions
 

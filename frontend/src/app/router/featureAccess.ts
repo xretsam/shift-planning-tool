@@ -2,12 +2,13 @@ import type { components } from '../../shared/api/generated/schema';
 import { hasPermission, type Permission } from '../session/authorization.ts';
 import { hasAdminRole } from '../session/hasAdminRole.ts';
 
-export type Feature = 'overview' | 'schedule' | 'notifications' | 'departments' | 'users'
+export type Feature = 'overview' | 'schedule' | 'myContracts' | 'notifications' | 'departments' | 'users'
   | 'contracts' | 'shifts' | 'shiftTypes' | 'roles' | 'audit' | 'profile' | 'adminData';
 type User = components['schemas']['UserResponse'];
 
 const viewPermissions: Partial<Record<Feature, Permission>> = {
   schedule: 'SHIFT_VIEW', shifts: 'SHIFT_VIEW', shiftTypes: 'SHIFT_VIEW',
+  myContracts: 'USER_VIEW',
   departments: 'DEPARTMENT_VIEW', users: 'USER_VIEW', contracts: 'USER_VIEW', audit: 'AUDIT_LOG_VIEW',
 };
 
