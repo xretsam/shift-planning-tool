@@ -16,23 +16,23 @@ The application uses React, TypeScript, and Vite. It already contains:
 
 - Authentication clients for Keycloak and the development stub, an authentication
   context, token refresh logic, and login and callback pages.
-- Protected routing, a responsive application shell, working navigation, an overview,
-  planned-section screens, and a fallback 404 page.
+- Protected routing, a responsive application shell, working navigation, a live overview,
+  feature screens, and a fallback 404 page.
 - A generic API client with authentication headers, GET/POST/PATCH/PUT/DELETE helpers,
   structured backend errors, and an API context.
 - Generated OpenAPI TypeScript definitions.
 - A configured TanStack Query client connected to the application providers.
-- Installed React Hook Form and Zod dependencies for future forms and validation.
+- React Hook Form and Zod forms with validation for supported write workflows.
 - Shared buttons, form fields, cards, badges, alerts, dialogs, tables, pagination,
   page headers, and empty states, with active global styling and design tokens.
 
-All planned sections have registered routes and styled placeholders. `/` opens the
-workspace overview. The admin data workspace loads and updates backend records
-and is restricted to active accounts with the backend `SYSTEM_ADMIN` role.
-Navigation and direct routes check backend permissions. Department, employee,
-contract, shift-type, shift-planning, employee-workspace, and notification workflows are implemented;
-the remaining feature pages are planned. See
-[frontend/README.md](frontend/README.md) for component usage and organization.
+All initial feature sections have working routes. `/` opens the live workspace
+overview. The admin data workspace loads and updates backend records and is
+restricted to active accounts with the backend `SYSTEM_ADMIN` role. Navigation
+and direct routes check backend permissions. Department, employee, contract,
+shift-type, shift-planning, assignment, employee-workspace, notification, role, and
+audit workflows are implemented. See [frontend/README.md](frontend/README.md) for
+component usage and organization.
 
 ## Access and Navigation
 
@@ -56,6 +56,45 @@ selected subject in the current tab. It is hidden in Keycloak mode and productio
 - [x] Hide or disable unavailable navigation and admin actions, and handle denied
   access to direct URLs. Apply the same checks as dedicated workflows are added.
 - [x] Preserve the requested internal destination through authentication.
+
+## Overview
+
+API: existing shifts, assignments, and personal notifications endpoints.
+
+- [x] Replace preview and planned-workflow presentation with the finished workspace.
+- [x] Show the next personal assignment and upcoming active assignments, including
+  ongoing overnight work, within a seven-day UTC window.
+- [x] Show planning counts, drafts awaiting publication, future open shifts, and
+  unfilled places where the actor can view complete staffing.
+- [x] Show recent personal notifications with read status and unread counts limited
+  to the displayed items.
+- [x] Offer all permitted personal, organization, planning, and administration
+  shortcuts; employee and contract links do not depend on department-view access.
+- [x] Provide a permission-aware guide and management setup steps.
+- [x] Handle independent loading, empty, error, retry, refresh, and account-switch
+  states, with accessible controls and responsive cards.
+
+Implemented at `/`, with business/query/presentation code in `features/overview/`.
+Personal queries force the current account's ID. Scheduling requests include the
+previous UTC date to retain ongoing overnight shifts, then load every page through
+the sixth following date. Finished work, cancelled/declined assignments, cancelled
+shifts, and started drafts are excluded from summaries. Next-assignment and planning
+links open existing detail screens; recent notification links open the inbox.
+
+Planning is restricted to accounts with `SHIFT_VIEW` and `SHIFT_EDIT` or
+`SHIFT_ASSIGN`, within their view scope. Staffing uses every page of active
+assignments only when the actor has complete assignment-view scope. Unfilled places
+cover future published shifts, excluding drafts and ongoing shifts. Incomplete or
+failed staffing loads show no numeric capacity estimate. Missing required department
+information receives an explanation without sending a failing scoped request.
+
+Summaries refresh every minute in the foreground, on focus, manually, and through
+existing resource invalidation after writes. Query keys include account identity,
+permissions, and resource dependencies; account switches abort and clear old work.
+Tests cover pagination beyond the first hundred records, UTC rollover and overnight
+boundaries, ownership, effective permissions, limited staffing, supported requests,
+cache invalidation, and shortcut visibility. Browser checks cover live seeded data,
+custom permissions, failures/retry, account switching, and mobile layout.
 
 ## Account and Session
 
@@ -379,13 +418,13 @@ test requiring a Keycloak service on port 8081.
 - [x] Preserve HTTP status, backend error codes, and field validation errors so the
   interface can distinguish form errors, conflicts, and access failures.
 - [x] Build reusable form controls, tables, dialogs, pagination, and status indicators.
-- [ ] Add loading, empty, error, retry, and mutation-pending states.
-- [ ] Use React Hook Form and Zod for forms, and generated API types for payloads
+- [x] Add loading, empty, error, retry, and mutation-pending states.
+- [x] Use React Hook Form and Zod for forms, and generated API types for payloads
   and responses. Regenerate API definitions when backend contracts change.
-- [ ] Keep shareable filters, pagination, and calendar dates in URL parameters.
-- [ ] Support keyboard navigation, accessible labels, and usable layouts on smaller
+- [x] Keep shareable filters, pagination, and calendar dates in URL parameters.
+- [x] Support keyboard navigation, accessible labels, and usable layouts on smaller
   screens.
-- [ ] Add meaningful tests for authorization behavior and critical planning workflows.
+- [x] Add meaningful tests for authorization behavior and critical planning workflows.
 
 Keep application setup in `app/`, route composition in `pages/`, business code in
 `features/`, and reusable infrastructure in `shared/`. Feature-specific API calls,

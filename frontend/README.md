@@ -1,9 +1,9 @@
 # Frontend UI Foundation
 
 The frontend uses React, TypeScript, and Vite. It provides an application shell,
-an overview, account preferences, department, employee, contract, shift-type, and
-shift-planning management, an employee workspace, and placeholder screens for the
-remaining initial scope.
+a live overview, account preferences, department, employee, contract, shift-type,
+and shift-planning management, an employee workspace, notifications, custom roles,
+and audit history.
 An administrator data workspace also reads and updates backend records.
 
 ## Local Development
@@ -106,6 +106,45 @@ run them with Node 22 or newer.
 Add domain-specific API calls, query hooks, components, and schemas under
 `features/<feature>/` as business functionality is implemented. Shared components
 must not depend on application authentication or business modules.
+
+## Overview
+
+`/` is the daily starting point, with a personalized welcome, next assignment,
+upcoming personal work, recent notifications, and permission-aware shortcuts.
+Managers also see a planning summary for their permitted departments: upcoming or
+ongoing shifts, future drafts, future open shifts, and unfilled places. The seven-day
+UTC window runs from today through the sixth following date; requests include
+yesterday so ongoing overnight work remains visible. The next assignment is scoped
+to this window. Completed work and cancelled/declined assignments are omitted.
+
+Shifts and assignments load every page in the bounded range. Capacity is calculated
+from active assignments for future published shifts and is withheld when access is
+partial or its query fails. Drafts and ongoing shifts do not contribute to unfilled
+places. Scheduling links open the existing shift or personal-assignment details.
+Personal queries always force the logged-in user's ID, including for administrators.
+
+The notification preview requests only the latest three records for the current
+account, shows their read state, and links to the inbox. Its unread count explicitly
+covers the displayed records; it is not a global unread count. Notification timestamps
+use the shared server-wall-time formatter.
+
+Each summary handles loading, empty results, errors, and retry independently. A page
+refresh action updates enabled queries; foreground polling and focus refresh run
+every minute. Existing resource cache invalidation updates the Overview after writes.
+Keys include current identity and permission scope, and account switching clears old
+summaries. A planning account missing required department information receives an
+explanation instead of triggering a broken scoped API call.
+
+Shortcut groups include every permitted personal, organization, planning, and
+administration entry. Organization links remain available when department access is
+absent. The guide and setup steps reflect the current account's management grants.
+All visible text uses the English translation catalog.
+
+Code lives in `features/overview/`; `pages/HomePage.tsx` composes the feature.
+`tests/overview.test.ts` covers ownership, UTC/overnight boundaries, staffing access,
+all-page loading, request filters, permissions, shortcuts, cancellation, and cache
+invalidation. Browser checks also cover mobile layout, empty/error/retry states,
+custom grants, and development-account switching.
 
 ## Building a Feature Page
 
@@ -213,7 +252,7 @@ their corresponding backend view permission; the roles entry accepts any role
 management permission. Notifications and profile are available to active accounts.
 Managers get a shift-planning overview action; other users with `SHIFT_VIEW` get a
 personal-schedule action. Read-only shift access remains available with `SHIFT_VIEW`.
-Role administration and audit screens remain planned placeholders.
+Role administration and audit history are available at `/roles` and `/audit-history`.
 Shift planning is implemented at `/shifts`; personal schedule and contracts are
 available at `/my-schedule` and `/my-contracts`.
 
