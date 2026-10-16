@@ -26,7 +26,7 @@ test('interpolated messages and plurals preserve numbers and content', () => {
   assert.equal(translate('admin.recordCount', { count: 1 }), '1 record');
   assert.equal(translate('admin.recordCount', { count: 2 }), '2 records');
   assert.equal(translate('admin.recordTitle', { resource: 'Departments', id: 42 }), 'Departments record #42');
-  assert.equal(translate('account.sessionDescription', { email: 'person@example.com' }), 'You’re signed in as person@example.com. End your session on this device when you’re done.');
+  assert.equal(translate('account.sessionDescription', { email: 'person@example.com' }), 'Signed in as person@example.com.');
 });
 
 test('resource metadata, backend fields, and permission choices resolve to catalog messages', () => {

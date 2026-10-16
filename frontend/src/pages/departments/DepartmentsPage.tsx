@@ -41,7 +41,6 @@ export function DepartmentsPage() {
 
   const columns = [
     { key: 'name', header: t('departments.nameLabel'), cell: (department: Department) => <Link className="department-name resource-link" to={paths.departmentDetail(department.id!)}><Icon name="building" />{displayValue(department.name)}</Link> },
-    { key: 'id', header: t('admin.id'), cell: (department: Department) => displayValue(department.id, 'id') },
     ...(editable ? [{ key: 'actions', header: t('departments.actions'), cell: (department: Department) => <div className="department-actions">
       <Button variant="secondary" size="sm" disabled={!department.id} aria-label={t('departments.renameNamed', { name: department.name })}
         onClick={() => { setSuccess(null); setDialog({ kind: 'rename', department }); }}>{t('departments.renameAction')}</Button>
@@ -51,7 +50,7 @@ export function DepartmentsPage() {
   ];
 
   return <>
-    <PageHeader eyebrow={t('navigation.organization')} title={t('navigation.departments')} description={t('departments.description')}
+    <PageHeader title={t('navigation.departments')}
       actions={editable && <Button onClick={() => { setSuccess(null); setDialog({ kind: 'create' }); }}>{t('departments.createAction')}</Button>} />
     {success && <Alert tone="success">{success}</Alert>}
     <Card className="department-toolbar"><DepartmentSearch key={request.name ?? ''} name={request.name ?? ''}
@@ -63,7 +62,7 @@ export function DepartmentsPage() {
     {query.isError ? <Card><EmptyState icon="building" title={t('departments.loadFailed')} description={errorMessage(query.error)}
       action={<Button variant="secondary" onClick={() => { void query.refetch(); }}>{t('common.retry')}</Button>} /></Card>
       : !query.isPending && rows.length === 0 ? <Card><EmptyState icon="building" title={t(request.name ? 'departments.noMatches' : 'departments.emptyTitle')}
-        description={t(request.name ? 'departments.noMatchesDescription' : 'departments.emptyDescription')}
+        description={request.name ? t('departments.noMatchesDescription') : undefined}
         action={request.name ? <Button variant="secondary" onClick={() => setParams(departmentListParams({ ...request, name: '', page: 0 }))}>{t('departments.clearSearch')}</Button> : undefined} /></Card>
         : <DataTable caption={t('navigation.departments')} columns={columns} rows={rows} rowKey={department => department.id!} loading={query.isPending} />}
     <div className="department-pagination"><SelectField label={t('admin.rowsPerPage')} value={request.size}

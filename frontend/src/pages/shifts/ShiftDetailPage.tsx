@@ -39,7 +39,7 @@ export function ShiftDetailPage() {
   const history = assignments.isSuccess && !assignments.isFetching ? assignments.data : undefined;
   const full = fullStaffingScope(account.data, record.departmentId);
   return <>
-    <PageHeader eyebrow={t('navigation.shiftPlanning')} title={record.shiftTypeName ?? t('admin.shiftType')} description={record.departmentName}
+    <PageHeader title={record.shiftTypeName ?? t('admin.shiftType')} description={record.departmentName}
       actions={<Link className="button button--secondary button--md" to={paths.shifts}>{t('planning.back')}</Link>} />
     {success && <Alert tone="success">{success}</Alert>}
     <Card className="resource-section"><div className="resource-heading"><ShiftTypeAppearance name={record.shiftTypeName} colorCode={record.colorCode} /><ShiftStatus status={record.status} /></div>

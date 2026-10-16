@@ -21,7 +21,8 @@
 @media (max-width: 680px) {
   .profile-summary { display: grid; grid-template-columns: 64px minmax(0, 1fr); padding: 22px; gap: 14px; align-items: start; }
   .profile-summary > .profile-avatar { grid-row: 1 / 3; }
-  .profile-summary > .badge { grid-column: 2; justify-self: start; }
   .profile-section { padding: 24px; }
   .profile-details > div { grid-template-columns: 1fr; gap: 5px; }
 }
+
+.profile-section > .language-preference { margin-top: 20px; }

@@ -68,13 +68,16 @@ API: existing shifts, assignments, and personal notifications endpoints.
   unfilled places where the actor can view complete staffing.
 - [x] Show recent personal notifications with read status and unread counts limited
   to the displayed items.
-- [x] Offer all permitted personal, organization, planning, and administration
-  shortcuts; employee and contract links do not depend on department-view access.
-- [x] Provide a permission-aware guide and management setup steps.
+- [x] Keep permission-aware navigation in the shared sidebar and mobile drawer;
+  employee and contract links do not depend on department-view access.
 - [x] Handle independent loading, empty, error, retry, refresh, and account-switch
   states, with accessible controls and responsive cards.
 
 Implemented at `/`, with business/query/presentation code in `features/overview/`.
+The page starts with live data. Welcome banners, navigation cards, setup steps,
+and the duplicate next-assignment card have been removed; the first upcoming
+assignment is marked next or in progress. The shell omits slogans and repeated
+page-category labels. Useful timing, scope, and action constraints remain visible.
 Personal queries force the current account's ID. Scheduling requests include the
 previous UTC date to retain ongoing overnight shifts, then load every page through
 the sixth following date. Finished work, cancelled/declined assignments, cancelled
@@ -93,7 +96,7 @@ existing resource invalidation after writes. Query keys include account identity
 permissions, and resource dependencies; account switches abort and clear old work.
 Tests cover pagination beyond the first hundred records, UTC rollover and overnight
 boundaries, ownership, effective permissions, limited staffing, supported requests,
-cache invalidation, and shortcut visibility. Browser checks cover live seeded data,
+cache invalidation. Browser checks cover live seeded data,
 custom permissions, failures/retry, account switching, and mobile layout.
 
 ## Account and Session

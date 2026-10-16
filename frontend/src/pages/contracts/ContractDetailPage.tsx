@@ -30,7 +30,7 @@ export function ContractDetailPage() {
   const contract = query.data;
   const editable = owner.isSuccess && canManageContracts(account.data, owner.data);
   return <>
-    <PageHeader eyebrow={t('navigation.contracts')} title={t('contracts.detailTitle', { id: contract.id })} description={contract.userFullName}
+    <PageHeader title={t('contracts.detailTitle', { id: contract.id })} description={contract.userFullName}
       actions={<Link className="button button--secondary button--md" to={paths.contracts}>{t('contracts.backToList')}</Link>} />
     {saved && <Alert tone="success">{t('contracts.saved')}</Alert>}
     <Card className="resource-section"><h2>{t('contracts.detailsTitle')}</h2><dl className="resource-details">

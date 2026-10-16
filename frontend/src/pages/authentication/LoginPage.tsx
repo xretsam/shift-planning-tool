@@ -39,8 +39,7 @@ export function LoginPage() {
   return <main className="auth-page">
     <Card className="auth-card">
       <div className="auth-brand"><span className="brand__mark"><Icon name="calendar" size={23} /></span>{t("common.brand")}</div>
-      <h1>{t("authentication.welcomeToYourWorkspace")}</h1>
-      <p>{t("authentication.signInToKeepYourPeopleAndTheirPlans")}</p>
+      <h1>{t("authentication.signIn")}</h1>
       <DevelopmentAccountSelector />
       {sessionExpired && <Alert>{t("authentication.yourSessionHasEndedSignInAgainToContinue")}</Alert>}
       {authenticationFailed && <Alert tone="error">{t("authentication.signInWasnTCompletedPleaseTryAgain")}</Alert>}
@@ -49,7 +48,6 @@ export function LoginPage() {
         {loginPending ? t("authentication.signingIn") : mode === 'stub' ? t("authentication.continueWithDevelopmentAccount") : t("authentication.signIn")}
         {!loginPending && <Icon name="arrow" size={18} />}
       </Button>
-      <p className="auth-footer">{mode === 'stub' ? t("authentication.localDevelopmentWorkspace") : t("authentication.useYourOrganizationAccountToContinue")}</p>
     </Card>
   </main>;
 }

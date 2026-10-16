@@ -3,7 +3,6 @@
 .development-accounts .form-field { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 200px; }
 .development-accounts .form-field label { white-space: nowrap; margin: 0; }
 .development-accounts .input { max-width: 430px; min-height: 36px; padding: 7px 10px; font-size: .8rem; }
-.development-accounts > .field-hint { margin-top: 8px; }
 .auth-card .development-accounts { margin: 24px 0; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
 .auth-card .development-accounts .form-field { display: block; min-width: 0; flex-basis: 100%; }
 .auth-card .development-accounts label { display: block; margin-bottom: 8px; }

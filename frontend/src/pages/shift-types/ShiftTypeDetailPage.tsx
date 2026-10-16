@@ -33,7 +33,7 @@ export function ShiftTypeDetailPage() {
   const window = shiftTypeWindow(record.startTime, record.durationMinutes);
   const editable = canManageShiftType(account.data, record);
   return <>
-    <PageHeader eyebrow={t('navigation.shiftTypes')} title={record.name ?? t('admin.shiftType')} description={record.departmentName}
+    <PageHeader title={record.name ?? t('admin.shiftType')} description={record.departmentName}
       actions={<Link className="button button--secondary button--md" to={paths.shiftTypes}>{t('shiftTypes.backToList')}</Link>} />
     {success && <Alert tone="success">{success}</Alert>}
     <Card className="resource-section"><div className="resource-heading"><ShiftTypeAppearance name={record.name} colorCode={record.colorCode} />

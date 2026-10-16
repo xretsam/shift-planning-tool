@@ -95,8 +95,7 @@ run them with Node 22 or newer.
 - `app/router/navigation.ts` defines navigation groups. Add a route to `router.tsx`
   and its URL to `paths.ts` when adding a feature screen.
 - `pages/` composes complete screens for the initial application features.
-- `shared/components/layout/` contains the header, sidebar, page header, and feature
-  placeholder.
+- `shared/components/layout/` contains the header, sidebar, and page header.
 - `shared/components/ui/` contains buttons, badges, cards, alerts, empty states,
   form fields, dialogs, data tables, pagination, and icons.
 - `shared/styles/tokens.css` defines colors, typography, radii, and shadows.
@@ -109,8 +108,8 @@ must not depend on application authentication or business modules.
 
 ## Overview
 
-`/` is the daily starting point, with a personalized welcome, next assignment,
-upcoming personal work, recent notifications, and permission-aware shortcuts.
+`/` starts with live planning and personal summaries. Upcoming assignments mark
+the first item as next or in progress; recent notifications link to the inbox.
 Managers also see a planning summary for their permitted departments: upcoming or
 ongoing shifts, future drafts, future open shifts, and unfilled places. The seven-day
 UTC window runs from today through the sixth following date; requests include
@@ -135,14 +134,15 @@ Keys include current identity and permission scope, and account switching clears
 summaries. A planning account missing required department information receives an
 explanation instead of triggering a broken scoped API call.
 
-Shortcut groups include every permitted personal, organization, planning, and
-administration entry. Organization links remain available when department access is
-absent. The guide and setup steps reflect the current account's management grants.
-All visible text uses the English translation catalog.
+Navigation stays in the shared sidebar and mobile drawer. The Overview omits
+welcome banners, repeated navigation cards, and onboarding sections. Page headers
+show titles and useful record or timing context. Action constraints, ownership
+errors, read-only notices, and incomplete-staffing explanations remain where they
+affect a decision. All visible text uses the English translation catalog.
 
 Code lives in `features/overview/`; `pages/HomePage.tsx` composes the feature.
 `tests/overview.test.ts` covers ownership, UTC/overnight boundaries, staffing access,
-all-page loading, request filters, permissions, shortcuts, cancellation, and cache
+all-page loading, request filters, permissions, cancellation, and cache
 invalidation. Browser checks also cover mobile layout, empty/error/retry states,
 custom grants, and development-account switching.
 

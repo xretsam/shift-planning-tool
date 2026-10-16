@@ -4,13 +4,13 @@ import { Icon, type IconName } from './Icon';
 interface EmptyStateProps {
   icon?: IconName;
   title: string;
-  description: string;
+  description?: string;
   action?: ReactNode;
 }
 
 export function EmptyState({ icon = 'file', title, description, action }: EmptyStateProps) {
   return <div className="empty-state">
     <span className="empty-state__icon"><Icon name={icon} size={28} /></span>
-    <h2>{title}</h2><p>{description}</p>{action}
+    <h2>{title}</h2>{description && <p>{description}</p>}{action}
   </div>;
 }

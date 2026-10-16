@@ -48,7 +48,7 @@ export function ShiftsPage() {
     if (view === 'list' && list.data && request.page > Math.max(0, list.data.totalPages - 1)) setParams(updateListParams(params, { page: Math.max(0, list.data.totalPages - 1) }), { replace: true });
   }, [view, list.data, request.page, params, setParams]);
   return <>
-    <PageHeader eyebrow={t('navigation.workspace')} title={t('navigation.shiftPlanning')} description={t('planning.description')}
+    <PageHeader title={t('navigation.shiftPlanning')} description={t('planning.description')}
       actions={canCreateShift(account.data) && <Button onClick={() => { setSuccess(null); setCreating({}); }}>{t('planning.create')}</Button>} />
     {success && <Alert tone="success">{success}</Alert>}
     <div className="planning-views" role="group" aria-label={t('planning.view')}>

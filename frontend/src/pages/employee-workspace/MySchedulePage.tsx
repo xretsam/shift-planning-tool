@@ -18,7 +18,6 @@ import { displayValue } from '../../shared/i18n/messages';
 import { validDate, utcToday, moveMonth, assignmentStatuses, type Assignment } from '../../features/shift-planning/model/planning';
 import { usePlanningClock } from '../../features/shift-planning/components/usePlanningClock';
 import { canViewMySchedule, canViewOwnAssignment, canDeclineOwnAssignment, myScheduleRequest, myCalendarRequest, invalidScheduleFilters } from '../../features/employee-workspace/model/workspace';
-import { WorkspaceLinks } from '../../features/employee-workspace/components/WorkspaceLinks';
 import { PersonalCalendar } from '../../features/employee-workspace/components/PersonalCalendar';
 import { AssignmentStatus, AssignmentTiming } from '../../features/employee-workspace/components/AssignmentSummary';
 import { DeclineAssignmentDialog } from '../../features/employee-workspace/components/DeclineAssignmentDialog';
@@ -50,8 +49,7 @@ export function MySchedulePage() {
     if (view === 'list' && list.data && request.page! > Math.max(0, list.data.totalPages - 1)) setParams(updateListParams(params, { page: Math.max(0, list.data.totalPages - 1) }), { replace: true });
   }, [view, list.data, request.page, params, setParams]);
   return <>
-    <PageHeader eyebrow={t('workspace.personal')} title={t('navigation.mySchedule')} description={t('workspace.scheduleDescription')} />
-    <WorkspaceLinks />
+    <PageHeader title={t('navigation.mySchedule')} description={t('workspace.scheduleDescription')} />
     {success && <Alert tone="success">{t('workspace.declined')}</Alert>}
     <div className="planning-views" role="group" aria-label={t('planning.view')}>{(['calendar', 'list'] as const).map(option => <Button key={option}
       aria-pressed={view === option} variant={view === option ? 'primary' : 'secondary'} onClick={() => setParams(updateListParams(params, { view: option, page: 0 }))}>{t(`planning.${option}`)}</Button>)}</div>

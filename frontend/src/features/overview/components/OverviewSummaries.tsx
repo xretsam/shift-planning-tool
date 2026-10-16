@@ -20,21 +20,6 @@ function SummaryFeedback({ query }: { query: { isPending: boolean; isError: bool
   if (query.isError) return <div className="overview-query-error"><Alert tone="error">{errorMessage(query.error)}</Alert><Button size="sm" variant="secondary" onClick={() => { void query.refetch(); }}>{t('common.retry')}</Button></div>;
   return null;
 }
-export function NextAssignment({ data }: { data: OverviewData }) {
-  const { t } = useTranslation();
-  const allowed = canLoadPersonalOverview(data.actor);
-  const next = personalUpcoming(data.actor, data.personal.data ?? [], data.window, data.now)[0];
-  return <Card className="overview-next" aria-labelledby="overview-next-title">
-    <p className="eyebrow">{t('overview.nextSevenDays')}</p><h3 id="overview-next-title">{t('overview.nextAssignment')}</h3>
-    {!allowed ? <Alert>{t('overview.departmentMissing')}</Alert> : <><SummaryFeedback query={data.personal} />
-      {data.personal.isSuccess && (next ? <div className="overview-next__details">
-        <Badge tone="success">{t(Date.parse(next.shiftStartDateTime!) <= data.now ? 'overview.inProgress' : 'overview.upcoming')}</Badge>
-        <Link className="resource-link" to={paths.myAssignmentDetail(next.id!)}>{next.shiftTypeName ?? t('overview.assignmentNumber', { id: next.id })}</Link>
-        <p className="overview-muted">{displayValue(next.departmentName)}</p><AssignmentTiming record={next} />
-        <Link className="overview-text-link" to={paths.myAssignmentDetail(next.id!)}>{t('overview.assignmentDetails')}</Link>
-      </div> : <p className="overview-muted">{t('overview.noPersonalAssignments')}</p>)}</>}
-  </Card>;
-}
 export function UpcomingAssignments({ data }: { data: OverviewData }) {
   const { t } = useTranslation();
   const rows = personalUpcoming(data.actor, data.personal.data ?? [], data.window, data.now);
@@ -42,8 +27,9 @@ export function UpcomingAssignments({ data }: { data: OverviewData }) {
     <div className="overview-card-heading"><h2 id="overview-personal-title">{t('overview.yourUpcomingAssignments')}</h2><Link className="overview-text-link" to={paths.schedule}>{t('navigation.mySchedule')}</Link></div>
     {!canLoadPersonalOverview(data.actor) ? <Alert>{t('overview.departmentMissing')}</Alert> : <><SummaryFeedback query={data.personal} />
       {data.personal.isSuccess && <><p className="overview-muted">{t('overview.personalCount', { count: rows.length })}</p>
-        {rows.length === 0 ? <p className="overview-empty">{t('overview.noPersonalAssignments')}</p> : <ul className="overview-records">{rows.slice(0, 4).map(row => <li key={row.id}>
-          <Link className="resource-link" to={paths.myAssignmentDetail(row.id!)}>{row.shiftTypeName ?? t('overview.assignmentNumber', { id: row.id })}</Link>
+        {rows.length === 0 ? <p className="overview-empty">{t('overview.noPersonalAssignments')}</p> : <ul className="overview-records">{rows.slice(0, 4).map((row, index) => <li key={row.id}>
+          <div className="overview-card-heading"><Link className="resource-link" to={paths.myAssignmentDetail(row.id!)}>{row.shiftTypeName ?? t('overview.assignmentNumber', { id: row.id })}</Link>
+            {index === 0 && <Badge tone="success">{t(Date.parse(row.shiftStartDateTime!) <= data.now ? 'overview.inProgress' : 'overview.next')}</Badge>}</div>
           <p className="overview-muted">{displayValue(row.departmentName)}</p><AssignmentTiming record={row} />
         </li>)}</ul>}</>}
     </>}
@@ -72,7 +58,7 @@ export function PlanningOverview({ data }: { data: OverviewData }) {
   const summary = managementSummary(data.actor, rows, data.staffing.isSuccess ? data.staffing.data : undefined, data.now);
   const staffingAllowed = canLoadOverviewStaffing(data.actor);
   return <section className="overview-section" aria-labelledby="overview-planning-title">
-    <div className="section-heading"><h2 id="overview-planning-title">{t('overview.planningSummary')}</h2><span>{t('overview.nextSevenDays')}</span></div>
+    <div className="section-heading"><h2 id="overview-planning-title">{t('overview.planningSummary')}</h2></div>
     <Card className="overview-summary">
       <p className="overview-muted">{t(globalShiftTypeView(data.actor) ? 'overview.allDepartmentsScope' : 'overview.planningScope', { scope: data.actor.departmentName ?? t('overview.currentDepartment') })}</p>
       {!canLoadManagementOverview(data.actor) ? <Alert>{t('overview.departmentMissing')}</Alert> : <><SummaryFeedback query={data.management} />

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { QueryClient } from '@tanstack/react-query';
 import { ApiClient, ApiError } from '../src/shared/api/ApiClient.ts';
-import { overviewWindow, overviewGroups, overviewSteps, personalUpcoming, managementUpcoming, managementSummary, canLoadPersonalOverview, canLoadManagementOverview, canLoadOverviewStaffing, overviewPlanningPath } from '../src/features/overview/model/overview.ts';
+import { overviewWindow, personalUpcoming, managementUpcoming, managementSummary, canLoadPersonalOverview, canLoadManagementOverview, canLoadOverviewStaffing, overviewPlanningPath } from '../src/features/overview/model/overview.ts';
 import { personalOverviewQuery, managementOverviewQuery, overviewStaffingQuery, overviewNotificationsQuery } from '../src/features/overview/api/overviewQueries.ts';
 import { invalidateResourceChange, type QueryScope } from '../src/app/api/resourceQueries.ts';
 import type { Actor, Assignment, Shift } from '../src/features/shift-planning/model/planning';
@@ -60,16 +60,6 @@ test('overview query access uses effective permissions and handles missing depar
   assert.equal(canLoadManagementOverview({ ...actor, permissions: ['SYSTEM_ADMIN'], roles: ['SYSTEM_ADMIN'] }), false);
   const denied = overviewStaffingQuery(api, scope(actor), window);
   assert.equal(denied.enabled, false); assert.throws(() => denied.queryFn({ signal: new AbortController().signal }), ApiError);
-});
-
-test('shortcuts and guide keep employee and contract access when department access is absent, and protect role/audit/admin links', () => {
-  const paths = overviewGroups(actor).flatMap(group => group.links.map(link => link.path));
-  assert(paths.includes('/users')); assert(paths.includes('/contracts')); assert(paths.includes('/my-contracts')); assert(paths.includes('/notifications'));
-  assert(!paths.includes('/departments')); assert(!paths.includes('/roles')); assert(!paths.includes('/audit-history')); assert(!paths.includes('/admin/data'));
-  assert.equal(overviewSteps(actor).length, 0); assert.equal(overviewSteps(manager).length, 2);
-  assert.deepEqual(overviewGroups({ ...actor, active: false }), []);
-  const custom = overviewGroups({ ...actor, permissions: ['ROLE_ASSIGN', 'AUDIT_LOG_VIEW'] }).flatMap(group => group.links.map(link => link.path));
-  assert(custom.includes('/roles')); assert(custom.includes('/audit-history')); assert(!custom.includes('/users'));
 });
 
 test('summary queries follow every page, force personal scope, pass abort signals, and use only supported filters', async () => {

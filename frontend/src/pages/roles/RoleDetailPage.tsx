@@ -29,12 +29,12 @@ export function RoleDetailPage() {
   if (query.isPending || query.isError) return <QueryFeedback pending={query.isPending} error={query.error} retry={() => { void query.refetch(); }} />;
   const role = query.data;
   return <>
-    <PageHeader eyebrow={t('navigation.rolesPermissions')} title={role.name ?? t('admin.role')} description={role.description}
+    <PageHeader title={role.name ?? t('admin.role')} description={role.description}
       actions={<Link className="button button--secondary button--md" to={paths.roles}>{t('roles.backToList')}</Link>} />
     {saved && <Alert tone="success">{t('roles.saved')}</Alert>}
     <Card className="resource-section">
       <Badge tone="neutral">{t(role.systemManaged ? 'roles.builtIn' : 'roles.custom')}</Badge>
-      {role.systemManaged && <p className="resource-description">{t('roles.protectedHint')}</p>}
+      {role.systemManaged && <p className="resource-description">{t('admin.builtInRolesCannotBeEditedOrDeleted')}</p>}
       <dl className="resource-details"><div><dt>{t('admin.managementLevel')}</dt><dd>{displayValue(role.managementLevel)}</dd></div>
         <div><dt>{t('admin.maximumAssignableLevel')}</dt><dd>{displayValue(role.maxAssignableRoleLevel)}</dd></div></dl>
       <h3>{t('admin.permissions')}</h3><div className="resource-badges">{role.permissions?.map(permission => <Badge key={permission} tone="neutral">{valueLabel(permission)}</Badge>)}</div>

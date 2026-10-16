@@ -20,7 +20,6 @@ export function Header({ title, displayName, profilePath, notificationsPath, sig
     <div className="header__location">
       <Button variant="ghost" size="sm" className="mobile-menu-button" onClick={onMenu}
         aria-label={t("navigation.openNavigation")} aria-haspopup="dialog" aria-controls="mobile-navigation"><Icon name="menu" /></Button>
-      <span className="header__workspace">{t("navigation.workspace")}</span><span className="header__divider">/</span>
       <span className="header__title">{title}</span>
     </div>
     <div className="header__account">

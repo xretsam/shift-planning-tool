@@ -47,12 +47,11 @@ export function RolesPage() {
     </div> },
   ];
   return <>
-    <PageHeader eyebrow={t('navigation.administration')} title={t('navigation.rolesPermissions')} description={t('roles.description')}
+    <PageHeader title={t('navigation.rolesPermissions')}
       actions={canCreateRole(account.data) && <Button onClick={() => { setSuccess(null); setCreating(true); }}>{t('roles.createAction')}</Button>} />
     {success && <Alert tone="success">{success}</Alert>}
     <Card className="resource-section roles-list">
       <div className="resource-heading"><p>{t('roles.summary', { count: records.length, level: account.data?.maxAssignableRoleLevel })}</p><Button variant="secondary" loading={query.isFetching} onClick={() => { void query.refetch(); }}>{t('admin.refresh')}</Button></div>
-      <Alert>{t('roles.protectedHint')}</Alert>
       {(query.isPending || query.isError) && <QueryFeedback pending={query.isPending} error={query.error} retry={() => { void query.refetch(); }} />}
       {query.isSuccess && <><DataTable caption={t('navigation.rolesPermissions')} columns={columns} rows={records.slice(page * size, (page + 1) * size)} rowKey={record => record.id!} />
         <div className="resource-pagination"><SelectField label={t('admin.rowsPerPage')} value={size} onChange={event => setParams(updateListParams(params, { size: Number(event.target.value), page: 0 }))}>{[10, 20, 50, 100].map(value => <option key={value} value={value}>{value}</option>)}</SelectField>

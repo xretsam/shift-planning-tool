@@ -16,7 +16,6 @@ import { usePlanningClock } from '../../features/shift-planning/components/usePl
 import { canViewOwnAssignment, canDeclineOwnAssignment } from '../../features/employee-workspace/model/workspace';
 import { AssignmentStatus, AssignmentTiming } from '../../features/employee-workspace/components/AssignmentSummary';
 import { DeclineAssignmentDialog } from '../../features/employee-workspace/components/DeclineAssignmentDialog';
-import { WorkspaceLinks } from '../../features/employee-workspace/components/WorkspaceLinks';
 import '../../features/shift-planning/styles.css';
 import '../../features/employee-workspace/styles.css';
 
@@ -36,9 +35,8 @@ export function MyAssignmentDetailPage() {
   if (!owned) return <Alert tone="error">{t('workspace.ownOnly')}</Alert>;
   const record = query.data;
   return <>
-    <PageHeader eyebrow={t('navigation.mySchedule')} title={record.shiftTypeName ?? t('admin.shiftType')} description={record.departmentName}
+    <PageHeader title={record.shiftTypeName ?? t('admin.shiftType')} description={record.departmentName}
       actions={<Link className="button button--secondary button--md" to={paths.schedule}>{t('workspace.backToSchedule')}</Link>} />
-    <WorkspaceLinks />
     {success && <Alert tone="success">{t('workspace.declined')}</Alert>}
     <Card className="resource-section"><div className="resource-heading"><h2>{t('workspace.assignmentDetails')}</h2><AssignmentStatus status={record.status} /></div>
       <dl className="resource-details">

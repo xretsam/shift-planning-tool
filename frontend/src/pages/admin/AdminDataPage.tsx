@@ -65,16 +65,15 @@ export function AdminDataPage() {
   ];
 
   return <>
-    <PageHeader eyebrow={t('admin.administrationEyebrow')} title={t("navigation.adminData")} description={t("admin.inspectAndMaintainApplicationRecords")}
+    <PageHeader title={t("navigation.adminData")}
       actions={<Button variant="secondary" loading={query.isFetching} disabled={!allowed} onClick={() => { if (allowed) void query.refetch(); }}>{t("admin.refresh")}</Button>} />
     {success && <Alert tone="success">{success}</Alert>}
     <Card className="admin-toolbar">
       <div className="admin-resource-selector"><SelectField label={t("admin.resource")} value={resource.key} onChange={event => {
         setParams({ resource: event.target.value }); setSelected(null); setSuccess(null);
       }}>{readableResources.map(entry => <option key={entry.key} value={entry.key}>{t(entry.label)}</option>)}</SelectField>
-        <Badge tone="success">{t("account.systemAdministrator")}</Badge>
       </div>
-      <p className="field-hint">{t(resource.description)}</p>
+      {resource.key === 'notifications' && <p className="field-hint">{t(resource.description)}</p>}
       <ResourceFilters key={`${resource.key}:${JSON.stringify(filters)}`} resource={resource} values={filters} onApply={values => {
         const next = new URLSearchParams({ resource: resource.key, size: String(size) });
         for (const [name, value] of Object.entries(values)) if (value) next.set(`filter.${name}`, value);

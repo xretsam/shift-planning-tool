@@ -1,12 +1,10 @@
 import type { Actor, Assignment, Shift } from '../../shift-planning/model/planning';
 import { utcToday, addDays, fullStaffingScope, canViewDepartment } from '../../shift-planning/model/planning.ts';
 import { canViewMySchedule, canViewOwnAssignment } from '../../employee-workspace/model/workspace.ts';
-import { canManagePlanning, canAccessFeature, type Feature } from '../../../app/router/featureAccess.ts';
+import { canManagePlanning } from '../../../app/router/featureAccess.ts';
 import { globalShiftTypeView } from '../../shift-types/model/shiftTypes.ts';
 import { hasPermission } from '../../../app/session/authorization.ts';
 import { paths } from '../../../app/router/paths.ts';
-import type { TranslationKey } from '../../../shared/i18n/i18n';
-import type { IconName } from '../../../shared/components/ui/Icon';
 
 export const overviewRefreshInterval = 60_000;
 export function overviewWindow(now = Date.now()) {
@@ -69,37 +67,3 @@ export function overviewPlanningPath(window: OverviewWindow, status?: Shift['sta
   if (status) params.set('status', status);
   return `${paths.shifts}?${params}`;
 }
-export interface OverviewLink { label: TranslationKey; path: string; feature: Feature; }
-export interface OverviewGroup { title: TranslationKey; description: TranslationKey; icon: IconName; links: OverviewLink[]; }
-const groups: OverviewGroup[] = [
-  { title: 'overview.personalTools', description: 'overview.personalToolsDescription', icon: 'user', links: [
-    { label: 'navigation.mySchedule', path: paths.schedule, feature: 'schedule' },
-    { label: 'workspace.myContracts', path: paths.myContracts, feature: 'myContracts' },
-    { label: 'navigation.notifications', path: paths.notifications, feature: 'notifications' },
-    { label: 'account.title', path: paths.profile, feature: 'profile' },
-  ] },
-  { title: 'overview.yourOrganization', description: 'overview.bringDepartmentsEmployeesAndContractsIntoOnePlace', icon: 'building', links: [
-    { label: 'navigation.departments', path: paths.departments, feature: 'departments' },
-    { label: 'navigation.employees', path: paths.users, feature: 'users' },
-    { label: 'navigation.contracts', path: paths.contracts, feature: 'contracts' },
-  ] },
-  { title: 'navigation.shiftPlanning', description: 'overview.buildYourTeamSScheduleAndSeeWhereCoverage', icon: 'calendar', links: [
-    { label: 'navigation.shiftPlanning', path: paths.shifts, feature: 'shifts' },
-    { label: 'navigation.shiftTypes', path: paths.shiftTypes, feature: 'shiftTypes' },
-  ] },
-  { title: 'navigation.administration', description: 'overview.administrationDescription', icon: 'shield', links: [
-    { label: 'navigation.rolesPermissions', path: paths.roles, feature: 'roles' },
-    { label: 'navigation.auditHistory', path: paths.audit, feature: 'audit' },
-    { label: 'navigation.adminData', path: paths.adminData, feature: 'adminData' },
-  ] },
-];
-export function overviewGroups(actor: Actor | undefined): OverviewGroup[] {
-  return groups.map(group => ({ ...group, links: group.links.filter(link => canAccessFeature(actor, link.feature)) })).filter(group => group.links.length > 0);
-}
-const steps = [
-  { title: 'overview.setUpYourOrganization', description: 'overview.defineDepartmentsAndAddThePeopleWhoMakeUp', path: paths.departments, feature: 'departments', permission: 'DEPARTMENT_EDIT' },
-  { title: 'overview.establishWorkingArrangements', description: 'overview.addContractsAndDefineTheShiftTypesYourTeam', path: paths.contracts, feature: 'contracts', permission: 'USER_EDIT' },
-  { title: 'overview.planAndAssignShifts', description: 'overview.createShiftsPublishThePlanAndAssignEligibleEmployees', path: paths.shifts, feature: 'shifts', permission: 'SHIFT_EDIT' },
-  { title: 'overview.assignStaff', description: 'overview.assignStaffDescription', path: paths.shifts, feature: 'shifts', permission: 'SHIFT_ASSIGN' },
-] as const;
-export function overviewSteps(actor: Actor | undefined) { return steps.filter(step => hasPermission(actor, step.permission) && canAccessFeature(actor, step.feature)); }

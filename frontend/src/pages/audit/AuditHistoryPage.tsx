@@ -6,7 +6,6 @@ import { paths } from '../../app/router/paths';
 import { updateListParams } from '../../shared/api/listState';
 import { PageHeader } from '../../shared/components/layout/PageHeader';
 import { Card } from '../../shared/components/ui/Card';
-import { Alert } from '../../shared/components/ui/Alert';
 import { Button } from '../../shared/components/ui/Button';
 import { SelectField } from '../../shared/components/ui/FormField';
 import { DataTable } from '../../shared/components/ui/DataTable';
@@ -34,9 +33,9 @@ export function AuditHistoryPage() {
     { key: 'created', header: t('admin.created'), cell: (record: AuditEntry) => formatServerTimestamp(record.createdAt, i18n.resolvedLanguage) },
   ];
   return <>
-    <PageHeader eyebrow={t('navigation.administration')} title={t('navigation.auditHistory')} description={t('audit.description')}
+    <PageHeader title={t('navigation.auditHistory')}
       actions={<Button variant="secondary" loading={query.isFetching} onClick={() => { void query.refetch(); }}>{t('admin.refresh')}</Button>} />
-    <Card className="resource-section audit-history"><Alert>{t('audit.scopeHint')}</Alert>
+    <Card className="resource-section audit-history">
       {(query.isPending || query.isError) && <QueryFeedback pending={query.isPending} error={query.error} retry={() => { void query.refetch(); }} />}
       {query.isSuccess && <><div className="resource-heading"><p>{t('audit.count', { count: query.data.totalElements })}</p></div>
         <DataTable caption={t('navigation.auditHistory')} columns={columns} rows={query.data.content} rowKey={record => record.id!} emptyMessage={t('audit.empty')} />

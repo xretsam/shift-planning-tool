@@ -20,7 +20,6 @@ import { useActiveContract } from '../../features/contracts/api/useContractQueri
 import { contractListRequest, contractStatuses, contractTypes } from '../../features/contracts/model/contracts';
 import { validDate, utcToday } from '../../features/shift-planning/model/planning';
 import { canViewMyContracts, canViewOwnContract } from '../../features/employee-workspace/model/workspace';
-import { WorkspaceLinks } from '../../features/employee-workspace/components/WorkspaceLinks';
 import '../../features/employee-workspace/styles.css';
 
 export function MyContractsPage() {
@@ -40,8 +39,7 @@ export function MyContractsPage() {
     if (history.data && request.page! > Math.max(0, history.data.totalPages - 1)) setParams(updateListParams(params, { page: Math.max(0, history.data.totalPages - 1) }), { replace: true });
   }, [history.data, request.page, params, setParams]);
   return <>
-    <PageHeader eyebrow={t('workspace.personal')} title={t('workspace.myContracts')} description={t('workspace.contractDescription')} />
-    <WorkspaceLinks />
+    <PageHeader title={t('workspace.myContracts')} description={t('workspace.contractDescription')} />
     <Card className="resource-section"><h2>{t('contracts.activeTitle')}</h2><p className="resource-description">{t('contracts.activeDescription')}</p>
       <div className="resource-inline-form"><TextField label={t('contracts.activeDate')} required type="date" value={date} onChange={event => setParams(updateListParams(params, { contractDate: event.target.value }), { replace: true })} /></div>
       {!validDate(date) ? <Alert>{t('contracts.selectDate')}</Alert> : active.isError ? <QueryFeedback error={active.error} retry={() => { void active.refetch(); }} />

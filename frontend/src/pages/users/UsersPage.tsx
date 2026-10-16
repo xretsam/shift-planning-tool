@@ -15,7 +15,7 @@ export function UsersPage() {
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
   return <>
-    <PageHeader eyebrow={t('navigation.organization')} title={t('navigation.employees')} description={t('employees.description')}
+    <PageHeader title={t('navigation.employees')}
       actions={canCreateEmployee(account.data) && <Button onClick={() => setCreating(true)}>{t('employees.createAction')}</Button>} />
     <EmployeeDirectory />
     {creating && <EmployeeFormDialog onClose={() => setCreating(false)} onSaved={employee => navigate(paths.userDetail(employee.id!))} />}

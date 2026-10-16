@@ -38,7 +38,7 @@ export function UserDetailPage() {
   const fields = [['fullName', employee.fullName], ['givenName', employee.givenName], ['familyName', employee.familyName], ['email', employee.email],
     ['personnelId', employee.personnelId], ['jobTitle', employee.jobTitle], ['preferredLanguage', employee.preferredLanguage]] as const;
   return <>
-    <PageHeader eyebrow={t('navigation.employees')} title={employee.fullName ?? t('account.employee')} description={employee.jobTitle}
+    <PageHeader title={employee.fullName ?? t('account.employee')} description={employee.jobTitle}
       actions={<Link className="button button--secondary button--md" to={paths.users}>{t('employees.backToList')}</Link>} />
     {success && <Alert tone="success">{success}</Alert>}
     <Card className="resource-section"><div className="resource-heading"><h2>{t('account.accountDetails')}</h2><Badge tone={employee.active ? 'success' : 'neutral'}>{t(employee.active ? 'admin.active' : 'employees.inactive')}</Badge></div>

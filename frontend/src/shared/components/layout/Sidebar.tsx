@@ -20,7 +20,7 @@ export function Sidebar({ groups, homePath, onNavigate, onClose }: SidebarProps)
     <div className="sidebar__brand-row">
       <NavLink to={homePath} className="brand" onClick={onNavigate} aria-label={t("navigation.shiftPlanningOverview")}>
         <span className="brand__mark"><Icon name="calendar" size={23} /></span>
-        <span>{t("common.brand")}<span className="brand__subtitle">{t("common.teamWorkspace")}</span></span>
+        <span>{t("common.brand")}</span>
       </NavLink>
       {onClose && <Button variant="ghost" size="sm" onClick={onClose} aria-label={t("navigation.closeNavigation")}><Icon name="close" /></Button>}
     </div>
@@ -33,6 +33,5 @@ export function Sidebar({ groups, homePath, onNavigate, onClose }: SidebarProps)
         </NavLink>)}
       </div>)}
     </nav>
-    <div className="sidebar__footer"><span className="workspace-dot" />{t("navigation.yourTeamOnePlan")}</div>
   </div>;
 }

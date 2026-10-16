@@ -11,6 +11,6 @@ export function ContractsPage() {
   const [params] = useSearchParams();
   const userId = routeId(params.get('userId') ?? undefined);
   const owner = useResourceDetail('users', userId ?? 0, Boolean(userId));
-  return <><PageHeader eyebrow={t('navigation.organization')} title={t('navigation.contracts')} description={t('contracts.description')} />
+  return <><PageHeader title={t('navigation.contracts')} />
     <ContractList />{owner.isSuccess && <ActiveContractPanel employee={owner.data} />}</>;
 }

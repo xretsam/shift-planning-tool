@@ -22,11 +22,10 @@ export function ProfilePage() {
     [t("admin.department"), user.departmentName], [t("admin.jobTitle"), user.jobTitle], [t("account.personnelNumber"), user.personnelId],
   ];
   return <>
-    <PageHeader eyebrow={t("account.yourAccount2")} title={t("account.title")} description={t("account.yourDetailsWorkspaceAccessAndPreferences")} />
+    <PageHeader title={t("account.title")} />
     <Card className="profile-summary">
       <span className="profile-avatar" aria-hidden="true">{initials || <Icon name="user" size={28} />}</span>
       <div className="profile-summary__copy"><h2>{user.fullName || t("account.yourAccount")}</h2><p>{user.jobTitle || user.departmentName || t("account.workspaceMember")}</p></div>
-      <Badge tone="success">{t("account.activeAccount")}</Badge>
     </Card>
     <div className="profile-grid">
       <Card className="profile-section" aria-labelledby="profile-details-title">
@@ -38,7 +37,6 @@ export function ProfilePage() {
       <div className="profile-preferences">
         <Card className="profile-section" aria-labelledby="profile-preferences-title">
           <h2 id="profile-preferences-title">{t("account.languagePreference")}</h2>
-          <p className="profile-section__description">{t("account.chooseTheLanguageYouPreferForYourAccount")}</p>
           <LanguagePreferenceForm key={user.id} user={user} />
         </Card>
         <Card className="profile-section" aria-labelledby="profile-session-title">

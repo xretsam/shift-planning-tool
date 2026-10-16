@@ -52,7 +52,7 @@ export function ShiftTypesPage() {
     </div> : null }] : []),
   ];
   return <>
-    <PageHeader eyebrow={t('navigation.organization')} title={t('navigation.shiftTypes')} description={t('shiftTypes.description')}
+    <PageHeader title={t('navigation.shiftTypes')}
       actions={canCreateShiftType(account.data) && <Button onClick={() => { setSuccess(null); setCreating(true); }}>{t('shiftTypes.createAction')}</Button>} />
     {success && <Alert tone="success">{success}</Alert>}
     <Card className="resource-toolbar"><FilterForm key={JSON.stringify(values)} values={values} fields={[

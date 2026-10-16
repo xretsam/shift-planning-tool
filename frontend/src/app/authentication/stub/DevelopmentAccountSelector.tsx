@@ -5,7 +5,6 @@ import { useAuthentication } from '../useAuthentication';
 import { paths } from '../../router/paths';
 import { SelectField } from '../../../shared/components/ui/FormField';
 import { Button } from '../../../shared/components/ui/Button';
-import { Badge } from '../../../shared/components/ui/Badge';
 import { Alert } from '../../../shared/components/ui/Alert';
 import { errorMessage } from '../../../shared/i18n/messages';
 import { developmentAccountLabel } from './developmentAccounts';
@@ -30,13 +29,11 @@ function AccountSelector({ selection, authenticated }: { selection: NonNullable<
         navigate(paths.root, { replace: true });
       } catch (error) { setError(errorMessage(error)); }
     }}>
-      <Badge tone="warning">{t('developmentAccounts.developmentOnly')}</Badge>
       <SelectField label={t('developmentAccounts.title')} value={subject} onChange={event => { setSubject(event.target.value); setError(null); }}>
         {selection.accounts.map(account => <option key={account.subject} value={account.subject}>{t('developmentAccounts.option', { label: t(developmentAccountLabel(account)), email: account.email })}</option>)}
       </SelectField>
       <Button variant="secondary" size="sm" type="submit" disabled={authenticated && subject === selection.selectedSubject}>{t('developmentAccounts.switch')}</Button>
     </form>
-    <p className="field-hint">{t('developmentAccounts.description')}</p>
     {error && <Alert tone="error">{error}</Alert>}
   </aside>;
 }

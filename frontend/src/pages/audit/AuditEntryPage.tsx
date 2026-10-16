@@ -26,7 +26,7 @@ export function AuditEntryPage() {
   const entry = query.data;
   const relatedAllowed = entry.entityType && canLoadAuditTarget(account.data, entry.entityType, entry.entityId);
   return <>
-    <PageHeader eyebrow={t('navigation.auditHistory')} title={displayValue(entry.actionType, 'actionType')} description={t('audit.entryNumber', { id: entry.id })}
+    <PageHeader title={displayValue(entry.actionType, 'actionType')} description={t('audit.entryNumber', { id: entry.id })}
       actions={<Link className="button button--secondary button--md" to={paths.audit}>{t('audit.backToList')}</Link>} />
     <Card className="resource-section"><dl className="resource-details">
       <div><dt>{t('admin.entity')}</dt><dd>{displayValue(entry.entityType, 'entityType')}</dd></div>
@@ -35,7 +35,6 @@ export function AuditEntryPage() {
       <div><dt>{t('admin.created')}</dt><dd>{formatServerTimestamp(entry.createdAt, i18n.resolvedLanguage)}</dd></div>
       <div><dt>{t('fields.message')}</dt><dd>{displayValue(entry.message)}</dd></div>
     </dl>
-      <p className="resource-description">{t('audit.actorHint')}</p>
       <div className="resource-actions">
         {relatedAllowed && <Button variant="secondary" onClick={() => setTarget({ entity: entry.entityType!, id: entry.entityId! })}>{t('audit.viewRelated')}</Button>}
         {canLoadAuditTarget(account.data, 'USER', entry.actorUserId) && <Button variant="secondary" onClick={() => setTarget({ entity: 'USER', id: entry.actorUserId! })}>{t('audit.viewActor')}</Button>}

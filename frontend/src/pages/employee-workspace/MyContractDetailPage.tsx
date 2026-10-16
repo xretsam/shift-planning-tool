@@ -11,7 +11,6 @@ import { Button } from '../../shared/components/ui/Button';
 import { QueryFeedback } from '../../shared/components/ui/QueryFeedback';
 import { displayValue, fieldLabel } from '../../shared/i18n/messages';
 import { canViewOwnContract } from '../../features/employee-workspace/model/workspace';
-import { WorkspaceLinks } from '../../features/employee-workspace/components/WorkspaceLinks';
 import '../../features/employee-workspace/styles.css';
 
 export function MyContractDetailPage() {
@@ -24,9 +23,8 @@ export function MyContractDetailPage() {
   if (!canViewOwnContract(account.data, query.data)) return <Alert tone="error">{t('workspace.ownOnly')}</Alert>;
   const contract = query.data;
   return <>
-    <PageHeader eyebrow={t('workspace.myContracts')} title={t('contracts.detailTitle', { id: contract.id })} description={t('workspace.contractDescription')}
+    <PageHeader title={t('contracts.detailTitle', { id: contract.id })}
       actions={<Link className="button button--secondary button--md" to={paths.myContracts}>{t('workspace.backToContracts')}</Link>} />
-    <WorkspaceLinks />
     <Card className="resource-section"><h2>{t('contracts.detailsTitle')}</h2><dl className="resource-details">
       {(['contractType', 'weeklyDays', 'weeklyHours', 'validFrom', 'validTo', 'status'] as const).map(field => <div key={field}><dt>{fieldLabel(field)}</dt><dd>{displayValue(contract[field], field)}</dd></div>)}
     </dl><p className="workspace-readonly">{t('workspace.readOnly')}</p>
