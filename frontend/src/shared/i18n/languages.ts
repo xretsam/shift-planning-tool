@@ -1,4 +1,4 @@
-export const supportedLanguageCodes = ['en'] as const;
+export const supportedLanguageCodes = ['en', 'de'] as const;
 export type SupportedLanguage = typeof supportedLanguageCodes[number];
 
 export function isSupportedLanguage(value: string): value is SupportedLanguage {

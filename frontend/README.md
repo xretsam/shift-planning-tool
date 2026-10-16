@@ -273,10 +273,13 @@ alongside color. Preserve these behaviors when adding feature components.
 
 ## Internationalization
 
-All application-owned visible text is in `src/shared/i18n/locales/en.json`:
+All application-owned visible text is in `src/shared/i18n/locales/en.json` and
+`src/shared/i18n/locales/de.json`:
 navigation, pages, forms, validation, dialogs, accessibility labels, and errors.
-The catalog uses flat dotted keys. `i18n.ts` initializes bundled English resources
-synchronously, so authentication and startup screens also have translations.
+The catalogs use identical flat dotted keys. `i18n.ts` initializes bundled English
+and German resources synchronously, so authentication and startup screens also have
+translations. English remains the initial and fallback language; an authenticated
+account’s saved preference selects the UI language.
 TypeScript checks translation keys through `i18next.d.ts`.
 
 Use `useTranslation()` in React components and call `t('account.title')`. Outside
@@ -301,17 +304,23 @@ error codes map to translated messages; field errors without machine-readable
 codes remain server-provided text. Keycloak's own login screens are localized
 through identity-provider configuration.
 
-The i18n tests cover English fallback, key coverage, plurals, schema and API errors,
-record formatting, and a scan for untranslated JSX text and accessibility labels.
+The i18n tests cover English fallback, German regional preferences, matching keys
+and interpolation parameters, plurals, schema and API errors, German date/number
+formatting, unchanged API data, and a scan for untranslated JSX and accessibility
+labels. Scheduling remains in UTC in both languages.
 
 ## Account and Session
 
 `/profile` displays the backend account's name, email, personnel number, job title,
 department, and assigned roles. The header account link also opens this page.
 Language selection uses a dropdown of available translations and is saved through
-`PATCH /api/users/me/language`. English is currently the only available language.
-Previously saved unsupported languages fall back to English without an automatic
-backend update; the user can explicitly save English.
+`PATCH /api/users/me/language`. English (`en`) and German (`de`) are available.
+Saving immediately updates navigation, pages, dialogs, dates, numbers, the document
+title, and `<html lang>`; reloading restores the saved backend preference. Regional
+preferences such as `de-DE`, `de-AT`, and `de_CH` use the German catalog. Unsupported
+preferences fall back to English without an automatic backend update; users can
+explicitly choose and save either supported language. Switching accounts applies
+the new account’s preference through the existing provider-neutral session flow.
 
 The workspace loads only after `/api/users/me` returns an active account. Inactive,
 unprovisioned, or conflicting identities receive an explanation with retry and

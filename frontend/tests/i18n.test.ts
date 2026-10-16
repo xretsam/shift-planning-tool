@@ -4,22 +4,81 @@ import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import en from '../src/shared/i18n/locales/en.json' with { type: 'json' };
+import de from '../src/shared/i18n/locales/de.json' with { type: 'json' };
 import { i18n, translate, isTranslationKey } from '../src/shared/i18n/i18n.ts';
 import { supportedLanguageCodes, resolveLanguage, isSupportedLocale } from '../src/shared/i18n/languages.ts';
 import { displayValue, fieldLabel, errorMessage, validationMessage } from '../src/shared/i18n/messages.ts';
 import { ApiError } from '../src/shared/api/ApiClient.ts';
 import { resources, editSchemas, permissions } from '../src/features/admin-data/model/resources.ts';
+import { formatSchedulingDateTime } from '../src/shared/i18n/scheduling.ts';
+import { formatServerTimestamp } from '../src/shared/i18n/serverTime.ts';
 
 test('English initializes before React; unsupported and regional preferences resolve safely', async () => {
   assert.equal(i18n.isInitialized, true);
-  assert.deepEqual(supportedLanguageCodes, ['en']);
+  assert.deepEqual(supportedLanguageCodes, ['en', 'de']);
   for (const input of [null, '', 'ru', 'kk', 'unknown', 'en-US', ' EN ']) assert.equal(resolveLanguage(input), 'en');
   assert.equal(isSupportedLocale('en-GB'), true);
+  for (const input of ['de', 'de-DE', 'de_AT', ' DE-ch ']) {
+    assert.equal(resolveLanguage(input), 'de');
+    assert.equal(isSupportedLocale(input), true);
+  }
   assert.equal(isSupportedLocale('ru'), false);
   await i18n.changeLanguage('ru');
   assert.equal(i18n.resolvedLanguage, 'en');
   assert.equal(translate('account.title'), 'My profile');
   await i18n.changeLanguage('en');
+});
+
+test('German has the same keys and interpolation parameters as English', () => {
+  assert.deepEqual(Object.keys(de).sort(), Object.keys(en).sort());
+  for (const key of Object.keys(en) as (keyof typeof en)[]) {
+    assert.ok(de[key].trim().length > 0, key);
+    const placeholders = (text: string) => [...text.matchAll(/\{\{\s*([^}]+?)\s*\}\}/g)].map(match => match[1]).sort();
+    assert.deepEqual(placeholders(de[key]), placeholders(en[key]), key);
+  }
+});
+
+test('German translates navigation, plurals, validation, known API errors, numbers, and dates without changing API data', async () => {
+  try {
+    await i18n.changeLanguage('de-DE');
+    assert.equal(i18n.resolvedLanguage, 'de');
+    assert.equal(translate('account.title'), 'Mein Profil');
+    assert.equal(translate('navigation.overview'), 'Übersicht');
+    assert.equal(translate('languages.de'), 'Deutsch');
+    assert.equal(translate('languages.en'), 'Englisch');
+    for (const [key, one, many] of [
+      ['admin.recordCount', '1 Datensatz', '2 Datensätze'],
+      ['notifications.count', '1 Benachrichtigung', '2 Benachrichtigungen'],
+      ['planning.count', '1 Schicht', '2 Schichten'],
+      ['audit.count', '1 protokolliertes Ereignis', '2 protokollierte Ereignisse'],
+      ['workspace.assignmentCount', '1 Zuweisung', '2 Zuweisungen'],
+    ] as const) {
+      assert.equal(translate(key, { count: 1 }), one);
+      assert.equal(translate(key, { count: 2 }), many);
+    }
+    assert.equal(translate('admin.recordCount', { count: 0 }), '0 Datensätze');
+    assert.equal(translate('roles.summary', { count: 1, level: 20 }), '1 Rolle · Ihre Zuweisungsgrenze: 20');
+    assert.equal(translate('account.sessionDescription', { email: 'person@example.com' }), 'Angemeldet als person@example.com.');
+    assert.equal(validationMessage('admin.enterAName'), 'Geben Sie einen Namen ein.');
+    const invalid = editSchemas.roles.safeParse({ name: 'Reader', description: '', managementLevel: 1.5, maxAssignableRoleLevel: 0, permissions: ['USER_VIEW'] });
+    assert.equal(invalid.success, false);
+    if (!invalid.success) assert.ok(invalid.error.issues.some(issue => issue.message === 'Geben Sie eine ganze Zahl ein.'));
+    assert.equal(errorMessage(new ApiError('Server prose', 400, 'USER_INACTIVE')), 'Der Benutzer ist nicht aktiv');
+    assert.equal(errorMessage(new ApiError('Server prose', 503)), 'API-Anfrage mit Status 503 fehlgeschlagen');
+    assert.equal(fieldLabel('departmentId'), 'Abteilungs-ID');
+    assert.equal(displayValue('FULL_TIME', 'contractType'), 'Vollzeit');
+    assert.equal(displayValue(false), 'Nein');
+    assert.equal(displayValue(1234.5, 'weeklyHours'), '1.234,5');
+    assert.equal(displayValue(1000, 'personnelId'), '1000');
+    assert.equal(displayValue('Operations_AND_Logistics', 'departmentName'), 'Operations_AND_Logistics');
+    assert.equal(displayValue('ACTIVE', 'fullName'), 'ACTIVE');
+    assert.equal(displayValue('CUSTOM_ROLE', 'roles'), 'CUSTOM_ROLE');
+    assert.equal(formatSchedulingDateTime('2030-11-15T22:30:00Z', 'de'), new Intl.DateTimeFormat('de', {
+      timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+    }).format(new Date('2030-11-15T22:30:00Z')));
+    assert.match(formatServerTimestamp('2030-11-15T22:30:00', 'de'), /22:30.*Serverzeit/);
+    assert.equal(formatSchedulingDateTime('2030-11-15T22:30:00', 'de'), '2030-11-15T22:30:00');
+  } finally { await i18n.changeLanguage('en'); }
 });
 
 test('interpolated messages and plurals preserve numbers and content', () => {

@@ -141,8 +141,10 @@ test('account failures distinguish provisioning, inactivity, identity conflicts 
 
 test('language preference accepts only available UI languages', () => {
   assert.equal(preferredLanguageSchema.parse(' en '), 'en');
+  assert.equal(preferredLanguageSchema.parse(' de '), 'de');
   assert.equal(preferredLanguageSchema.safeParse('ru').success, false);
   assert.equal(preferredLanguageSchema.safeParse('en-US').success, false);
+  assert.equal(preferredLanguageSchema.safeParse('de-DE').success, false);
   assert.equal(preferredLanguageSchema.safeParse('  ').success, false);
 });
 
