@@ -1,0 +1,27 @@
+# Local verification of the production images/profile, with fresh databases and
+# a local mailbox. Always use a separate project name and environment file.
+name: shiftplanningtool-prod-check
+services:
+  frontend:
+    ports: !override
+      - "127.0.0.1:9080:80"
+      - "127.0.0.1:9443:9443"
+    environment:
+      APP_ORIGIN: https://localhost:9443
+  backend:
+    environment:
+      KEYCLOAK_ISSUER_URI: https://localhost:9443/auth/realms/${KEYCLOAK_REALM:-shift-planning}
+  keycloak:
+    environment:
+      APP_ORIGIN: https://localhost:9443
+      KC_HOSTNAME: https://localhost:9443/auth
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_AUTH: "false"
+      SMTP_STARTTLS: "false"
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:18025:8025"

@@ -2,7 +2,7 @@
 
 A web application for managing departments, employees, contracts, shifts, and workforce assignments.
 
-The project is currently focused on backend development. The frontend application is under development.
+The React frontend implements management and employee workflows against the backend API.
 
 ## Features
 
@@ -41,9 +41,9 @@ The backend currently supports:
 
 ### Frontend
 
-The frontend uses React, TypeScript, and Vite. Its shared UI foundation includes
-responsive navigation, an overview, and reusable controls. Business features are
-under development; see [frontend/README.md](frontend/README.md) for usage and structure.
+The frontend uses React, TypeScript, and Vite, with management screens, a personal
+workspace, a live overview, and English/German localization. See
+[frontend/README.md](frontend/README.md) for usage and structure.
 
 ## Project Structure
 
@@ -53,6 +53,8 @@ under development; see [frontend/README.md](frontend/README.md) for usage and st
 ├── frontend/              Frontend application
 ├── infra/                 Infrastructure configuration
 ├── compose.dev.yml        Local development services
+├── compose.prod.yml       Production images, HTTPS hosting, and private services
+├── PRODUCTION.md          Deployment, administrator bootstrap, and verification
 ├── DEVELOPMENT.md         Detailed development instructions
 └── README.md
 ```
@@ -172,20 +174,17 @@ Depending on the active profiles, initialization may include:
 
 Flyway is responsible for database schema migrations.
 
-## Development Status
+## Production
 
-The backend is functional but remains under active development.
-
-Current priorities include:
-
-* frontend implementation;
-* integration between the frontend and the REST API;
-* additional validation and automated tests;
-* improved API documentation;
+Use the separate production stack and environment template. It serves the compiled
+frontend over HTTPS, routes API/authentication requests on the same origin, and keeps
+databases and identity administration private. See [PRODUCTION.md](PRODUCTION.md)
+for required values, first-administrator setup, and deployment checks.
 
 ## Documentation
 
 * [DEVELOPMENT.md](DEVELOPMENT.md) — detailed local setup and development workflow.
+* [PRODUCTION.md](PRODUCTION.md) — production deployment and local verification of production images.
 * [FRONTEND_PLAN.md](FRONTEND_PLAN.md) — planned frontend features and implementation order for the initial scope.
 * [frontend/README.md](frontend/README.md) — frontend UI foundation, shared components, and local development.
 * [FUTURE_EXTENSIONS.md](FUTURE_EXTENSIONS.md) — possible extensions outside the initial project scope.

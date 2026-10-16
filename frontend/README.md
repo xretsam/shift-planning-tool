@@ -75,6 +75,12 @@ Production builds require Keycloak authentication variables and an API URL, or a
 empty API URL with a same-origin `/api` reverse proxy. An API on another origin
 requires backend CORS configuration. Stub authentication is blocked in production.
 
+The production Docker image supplies these public build settings and serves the
+compiled app through Caddy, with same-origin `/api` and `/auth` proxies, HTTPS,
+SPA fallback, and asset caching. No Vite server is required. See
+[PRODUCTION.md](../PRODUCTION.md) for the separate production Compose stack,
+administrator bootstrap, and repeatable deployment checks.
+
 ```sh
 npm run build
 npm run lint

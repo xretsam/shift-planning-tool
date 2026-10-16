@@ -452,8 +452,29 @@ query hooks, components, and form schemas should live with their feature.
   instants and `timeZone: "UTC"`. Scheduling checks, seed dates, and the default
   active-contract date use the scheduling clock. The frontend formats these instants
   explicitly in UTC and keeps date-only form values unchanged.
-- [ ] Verify browser API access through backend CORS configuration or a development
+- [x] Verify browser API access through backend CORS configuration or a development
   proxy, and configure authentication and API settings for production builds.
+
+Production deployment uses `compose.prod.yml`, a compiled frontend served by Caddy,
+same-origin HTTPS API/authentication routing, an independent `prod` backend profile,
+and an optimized Keycloak image with a production realm. Development data and stub
+authentication are excluded. The production profile rejects development settings,
+uses Flyway/schema validation and database-backed readiness, and requires an exact
+identity binding for first-administrator initialization. Public browser settings
+contain no provisioning credentials. See [PRODUCTION.md](PRODUCTION.md) for required
+deployment values, administrator bootstrap, SMTP invitations, and verification.
+
+Production images were checked locally with isolated databases and a local SMTP
+inbox. Checks cover HTTPS routing, direct navigation, caching, API authentication,
+stub rejection, issuer/proxy headers, administrator/head/employee login and access,
+invitation completion, planning and decline workflows, notifications, saved languages,
+automatic token refresh, revoked-session handling, both databases' readiness failure/recovery,
+and persistent records/identity bindings after service recreation. Frontend build,
+all 15 frontend test files, lint (two existing warnings), seven production startup/security
+tests, and nine frontend/backend integration tests pass. Target deployment operators
+still supply their domain, secrets, and real SMTP settings and verify certificate
+issuance and mail delivery in that environment. This does not resolve the separate
+pre-existing full backend test-suite failures documented above.
 
 ## Development Order
 
