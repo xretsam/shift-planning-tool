@@ -4,6 +4,10 @@ import com.example.shiftplanningtool.common.dto.PageResponse;
 import com.example.shiftplanningtool.exception.ApplicationException;
 import com.example.shiftplanningtool.exception.ErrorCode;
 import com.example.shiftplanningtool.security.auth.AuthorizationService;
+import com.example.shiftplanningtool.security.permission.Permission;
+import com.example.shiftplanningtool.shift.assignment.event.ShiftAssignmentCreatedEvent;
+import com.example.shiftplanningtool.shift.assignment.event.ShiftAssignmentDeclinedEvent;
+import com.example.shiftplanningtool.shift.assignment.event.ShiftAssignmentCancelledEvent;
 import com.example.shiftplanningtool.shift.Shift;
 import com.example.shiftplanningtool.shift.ShiftRepository;
 import com.example.shiftplanningtool.shift.ShiftStatusManager;
@@ -96,12 +100,13 @@ class ShiftAssignmentServiceTest {
         verify(shiftRepository).findById(100L);
         verifyNoInteractions(
                 userRepository,
-                authorizationService,
                 shiftAssignmentPolicyService,
                 shiftAssignmentRepository,
                 shiftStatusManager,
                 shiftAssignmentMapper
         );
+        verify(authorizationService).requirePermission(Permission.SHIFT_ASSIGN);
+        verifyNoMoreInteractions(authorizationService);
     }
 
     @Test
@@ -117,12 +122,13 @@ class ShiftAssignmentServiceTest {
         verify(shiftRepository).findById(100L);
         verify(userRepository).findById(200L);
         verifyNoInteractions(
-                authorizationService,
                 shiftAssignmentPolicyService,
                 shiftAssignmentRepository,
                 shiftStatusManager,
                 shiftAssignmentMapper
         );
+        verify(authorizationService).requirePermission(Permission.SHIFT_ASSIGN);
+        verifyNoMoreInteractions(authorizationService);
     }
 
     @Test
@@ -134,12 +140,17 @@ class ShiftAssignmentServiceTest {
         when(userRepository.findById(200L)).thenReturn(Optional.of(assignedUser));
         when(authorizationService.getCurrentUser()).thenReturn(assignedBy);
 
+        stubAssignmentEventData();
+        when(assignment.getAssignedBy()).thenReturn(assignedBy);
+        when(assignedBy.getId()).thenReturn(500L);
         when(shiftAssignmentRepository.save(any(ShiftAssignment.class))).thenReturn(assignment);
         when(shiftAssignmentMapper.toResponse(assignment)).thenReturn(assignmentResponse);
 
         ShiftAssignmentResponse result = service.createAssignment(createRequest);
 
         assertSame(assignmentResponse, result);
+        verify(shiftAssignmentAccessPolicy).ensureCanCreateAssignment(assignedBy, assignedUser, shift);
+        verify(applicationEventPublisher).publishEvent(new ShiftAssignmentCreatedEvent(300L, 100L, 200L, 500L));
 
         verify(shiftAssignmentPolicyService).validateCanAssign(shift, assignedUser);
         verify(authorizationService).getCurrentUser();
@@ -178,11 +189,13 @@ class ShiftAssignmentServiceTest {
     @Test
     void givenAssignmentExists_whenGetAssignmentById_thenReturnsMappedResponse() {
         when(shiftAssignmentRepository.findById(300L)).thenReturn(Optional.of(assignment));
+        when(authorizationService.getCurrentUser()).thenReturn(assignedBy);
         when(shiftAssignmentMapper.toResponse(assignment)).thenReturn(assignmentResponse);
 
         ShiftAssignmentResponse result = service.getAssignmentById(300L);
 
         assertSame(assignmentResponse, result);
+        verify(shiftAssignmentAccessPolicy).ensureCanViewAssignment(assignedBy, assignment);
         verify(shiftAssignmentMapper).toResponse(assignment);
     }
 
@@ -205,12 +218,17 @@ class ShiftAssignmentServiceTest {
         PageRequest pageable = PageRequest.of(0, 20);
         Page<ShiftAssignment> page = new PageImpl<>(List.of(assignment), pageable, 1);
 
+        var scoped = new ShiftAssignmentFilterRequest();
+        scoped.setAssignedUserId(200L);
+        when(authorizationService.getCurrentUser()).thenReturn(assignedBy);
+        when(shiftAssignmentAccessPolicy.applyViewScope(assignedBy, filterRequest)).thenReturn(scoped);
         when(shiftAssignmentRepository.findAll(any(Specification.class), eq(pageable))).thenReturn(page);
         when(shiftAssignmentMapper.toResponse(assignment)).thenReturn(assignmentResponse);
 
         PageResponse<ShiftAssignmentResponse> result = service.getAssignments(filterRequest, pageable);
 
         assertNotNull(result);
+        verify(shiftAssignmentAccessPolicy).applyViewScope(assignedBy, filterRequest);
         verify(shiftAssignmentRepository).findAll(any(Specification.class), eq(pageable));
         verify(shiftAssignmentMapper).toResponse(assignment);
     }
@@ -223,25 +241,27 @@ class ShiftAssignmentServiceTest {
 
         verify(shiftAssignmentRepository).findById(300L);
         verifyNoInteractions(
-                authorizationService,
                 shiftAssignmentPolicyService,
                 shiftStatusManager,
                 shiftAssignmentMapper
         );
+        verify(authorizationService).getCurrentUser();
+        verifyNoMoreInteractions(authorizationService);
     }
 
     @Test
     void givenValidAssignment_whenDeclineAssignment_thenUsesActingUserValidatesDeclinesSavesRecalculatesAndMaps() {
         when(shiftAssignmentRepository.findById(300L)).thenReturn(Optional.of(assignment));
         when(authorizationService.getCurrentUser()).thenReturn(assignedBy);
-        when(assignedBy.getId()).thenReturn(500L);
-        when(assignment.getShift()).thenReturn(shift);
+        stubAssignmentEventData();
         when(shiftAssignmentRepository.save(assignment)).thenReturn(assignment);
         when(shiftAssignmentMapper.toResponse(assignment)).thenReturn(assignmentResponse);
 
         ShiftAssignmentResponse result = service.declineAssignment(300L);
 
         assertSame(assignmentResponse, result);
+        verify(shiftAssignmentAccessPolicy).ensureCanDeclineAssignment(assignedBy, assignment);
+        verify(applicationEventPublisher).publishEvent(new ShiftAssignmentDeclinedEvent(300L, 100L, 200L));
 
         InOrder inOrder = inOrder(
                 shiftAssignmentPolicyService,
@@ -260,13 +280,16 @@ class ShiftAssignmentServiceTest {
     @Test
     void givenValidAssignment_whenCancelAssignment_thenValidatesCancelsSavesRecalculatesAndMaps() {
         when(shiftAssignmentRepository.findById(300L)).thenReturn(Optional.of(assignment));
-        when(assignment.getShift()).thenReturn(shift);
+        when(authorizationService.getCurrentUser()).thenReturn(assignedBy);
+        stubAssignmentEventData();
         when(shiftAssignmentRepository.save(assignment)).thenReturn(assignment);
         when(shiftAssignmentMapper.toResponse(assignment)).thenReturn(assignmentResponse);
 
         ShiftAssignmentResponse result = service.cancelAssignment(300L);
 
         assertSame(assignmentResponse, result);
+        verify(shiftAssignmentAccessPolicy).ensureCanCancelAssignment(assignedBy, assignment);
+        verify(applicationEventPublisher).publishEvent(new ShiftAssignmentCancelledEvent(300L, 100L, 200L));
 
         InOrder inOrder = inOrder(
                 shiftAssignmentPolicyService,
@@ -315,5 +338,12 @@ class ShiftAssignmentServiceTest {
 
         verify(shiftAssignmentRepository).saveAll(List.of());
         verify(shiftStatusManager).recalculateStatus(shift);
+    }
+    private void stubAssignmentEventData() {
+        when(assignment.getId()).thenReturn(300L);
+        when(assignment.getShift()).thenReturn(shift);
+        when(assignment.getAssignedUser()).thenReturn(assignedUser);
+        when(shift.getId()).thenReturn(100L);
+        when(assignedUser.getId()).thenReturn(200L);
     }
 }

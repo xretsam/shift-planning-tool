@@ -5,6 +5,8 @@ import com.example.shiftplanningtool.exception.ErrorCode;
 import com.example.shiftplanningtool.shift.Shift;
 import com.example.shiftplanningtool.shift.ShiftStatus;
 import com.example.shiftplanningtool.department.Department;
+import com.example.shiftplanningtool.security.auth.AuthorizationOverridePolicy;
+import com.example.shiftplanningtool.security.auth.EffectiveAuthorizationProfileResolver;
 import com.example.shiftplanningtool.user.User;
 import com.example.shiftplanningtool.user.contract.Contract;
 import com.example.shiftplanningtool.user.contract.ContractRepository;
@@ -78,6 +80,7 @@ class ShiftAssignmentPolicyServiceTest {
 
     @Test
     void givenCancelledShift_whenValidateCanAssign_thenThrows() {
+        stubAvailableCapacity();
         when(shift.getStatus()).thenReturn(ShiftStatus.CANCELLED);
 
         ApplicationException ex = assertThrows(
@@ -86,11 +89,14 @@ class ShiftAssignmentPolicyServiceTest {
         );
 
         assertErrorCode(ex, ErrorCode.SHIFT_ALREADY_CANCELLED);
-        verifyNoInteractions(contractRepository, shiftAssignmentRepository);
+        verifyNoInteractions(contractRepository);
+        verify(shiftAssignmentRepository).countByShiftIdAndStatus(100L, ShiftAssignmentStatus.ASSIGNED);
+        verifyNoMoreInteractions(shiftAssignmentRepository);
     }
 
     @Test
     void givenShiftIsNotOpen_whenValidateCanAssign_thenThrows() {
+        stubAvailableCapacity();
         when(shift.getStatus()).thenReturn(ShiftStatus.DRAFT);
 
         ApplicationException ex = assertThrows(
@@ -99,11 +105,14 @@ class ShiftAssignmentPolicyServiceTest {
         );
 
         assertErrorCode(ex, ErrorCode.SHIFT_NOT_OPEN);
-        verifyNoInteractions(contractRepository, shiftAssignmentRepository);
+        verifyNoInteractions(contractRepository);
+        verify(shiftAssignmentRepository).countByShiftIdAndStatus(100L, ShiftAssignmentStatus.ASSIGNED);
+        verifyNoMoreInteractions(shiftAssignmentRepository);
     }
 
     @Test
     void givenShiftAlreadyStarted_whenValidateCanAssign_thenThrows() {
+        stubAvailableCapacity();
         when(shift.getStatus()).thenReturn(ShiftStatus.OPEN);
         when(shift.getStartDateTime()).thenReturn(NOW);
 
@@ -113,7 +122,9 @@ class ShiftAssignmentPolicyServiceTest {
         );
 
         assertErrorCode(ex, ErrorCode.SHIFT_ALREADY_STARTED);
-        verifyNoInteractions(contractRepository, shiftAssignmentRepository);
+        verifyNoInteractions(contractRepository);
+        verify(shiftAssignmentRepository).countByShiftIdAndStatus(100L, ShiftAssignmentStatus.ASSIGNED);
+        verifyNoMoreInteractions(shiftAssignmentRepository);
     }
 
     @Test
@@ -127,7 +138,9 @@ class ShiftAssignmentPolicyServiceTest {
         );
 
         assertErrorCode(ex, ErrorCode.USER_INACTIVE);
-        verifyNoInteractions(contractRepository, shiftAssignmentRepository);
+        verifyNoInteractions(contractRepository);
+        verify(shiftAssignmentRepository).countByShiftIdAndStatus(100L, ShiftAssignmentStatus.ASSIGNED);
+        verifyNoMoreInteractions(shiftAssignmentRepository);
     }
 
     @Test
@@ -145,7 +158,9 @@ class ShiftAssignmentPolicyServiceTest {
         );
 
         assertErrorCode(ex, ErrorCode.USER_DEPARTMENT_MISMATCH);
-        verifyNoInteractions(contractRepository, shiftAssignmentRepository);
+        verifyNoInteractions(contractRepository);
+        verify(shiftAssignmentRepository).countByShiftIdAndStatus(100L, ShiftAssignmentStatus.ASSIGNED);
+        verifyNoMoreInteractions(shiftAssignmentRepository);
     }
 
     @Test
@@ -166,7 +181,8 @@ class ShiftAssignmentPolicyServiceTest {
         );
 
         assertErrorCode(ex, ErrorCode.CONTRACT_NOT_ACTIVE);
-        verifyNoInteractions(shiftAssignmentRepository);
+        verify(shiftAssignmentRepository).countByShiftIdAndStatus(100L, ShiftAssignmentStatus.ASSIGNED);
+        verifyNoMoreInteractions(shiftAssignmentRepository);
     }
 
     @Test
@@ -189,14 +205,7 @@ class ShiftAssignmentPolicyServiceTest {
 
     @Test
     void givenCapacityExceeded_whenValidateCanAssign_thenThrows() {
-        stubOpenFutureShift();
-        stubEligibleUserAndShiftDate();
-        stubActiveContract();
-
         when(shift.getId()).thenReturn(100L);
-        when(user.getId()).thenReturn(200L);
-        when(shiftAssignmentRepository.existsByShiftIdAndAssignedUserId(100L, 200L)).thenReturn(false);
-
         when(shift.getRequiredWorkers()).thenReturn(2);
         when(shiftAssignmentRepository.countByShiftIdAndStatus(100L, ShiftAssignmentStatus.ASSIGNED))
                 .thenReturn(2L);
@@ -348,14 +357,15 @@ class ShiftAssignmentPolicyServiceTest {
     }
 
     @Test
-    void givenActingUserIsNotAssignedUser_whenValidateCanDecline_thenThrows() {
-        when(assignment.getStatus()).thenReturn(ShiftAssignmentStatus.ASSIGNED);
+    void givenActingUserIsNotAssignedUser_whenCheckingDeclineAccess_thenThrows() {
+        var actor = User.builder().id(200L).active(true).build();
+        var access = new ShiftAssignmentAccessPolicy(new AuthorizationOverridePolicy(), new EffectiveAuthorizationProfileResolver());
         when(assignment.getAssignedUser()).thenReturn(assignedUser);
         when(assignedUser.getId()).thenReturn(300L);
 
         ApplicationException ex = assertThrows(
                 ApplicationException.class,
-                () -> service.validateCanDecline(assignment)
+                () -> access.ensureCanDeclineAssignment(actor, assignment)
         );
 
         assertErrorCode(ex, ErrorCode.ACCESS_DENIED);
@@ -364,8 +374,6 @@ class ShiftAssignmentPolicyServiceTest {
     @Test
     void givenShiftAlreadyStarted_whenValidateCanDecline_thenThrows() {
         when(assignment.getStatus()).thenReturn(ShiftAssignmentStatus.ASSIGNED);
-        when(assignment.getAssignedUser()).thenReturn(assignedUser);
-        when(assignedUser.getId()).thenReturn(200L);
         when(assignment.getShift()).thenReturn(shift);
         when(shift.getStartDateTime()).thenReturn(NOW);
 
@@ -378,10 +386,8 @@ class ShiftAssignmentPolicyServiceTest {
     }
 
     @Test
-    void givenFutureAssignedAssignmentAndSameUser_whenValidateCanDecline_thenAllowed() {
+    void givenFutureAssignedAssignment_whenValidateCanDecline_thenAllowed() {
         when(assignment.getStatus()).thenReturn(ShiftAssignmentStatus.ASSIGNED);
-        when(assignment.getAssignedUser()).thenReturn(assignedUser);
-        when(assignedUser.getId()).thenReturn(200L);
         when(assignment.getShift()).thenReturn(shift);
         when(shift.getStartDateTime()).thenReturn(NOW.plusHours(2));
 
@@ -423,7 +429,13 @@ class ShiftAssignmentPolicyServiceTest {
         assertDoesNotThrow(() -> service.validateCanCancel(assignment));
     }
 
+    private void stubAvailableCapacity() {
+        when(shift.getId()).thenReturn(100L);
+        when(shift.getRequiredWorkers()).thenReturn(3);
+    }
+
     private void stubOpenFutureShift() {
+        stubAvailableCapacity();
         when(shift.getStatus()).thenReturn(ShiftStatus.OPEN);
         when(shift.getStartDateTime()).thenReturn(NOW.plusDays(1));
     }

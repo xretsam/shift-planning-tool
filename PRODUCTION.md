@@ -158,9 +158,8 @@ Also exercise the following in the browser using production images in staging:
 
 Before upgrades, back up both PostgreSQL databases and preserve Caddy certificate
 data. Test restoring backups separately. `down` preserves volumes; `down --volumes`
-deletes them. The backend image build skips tests, so run the appropriate tests
-before release. The pre-existing full-suite assignment/context failures are tracked
-in `FRONTEND_PLAN.md` separately from deployment verification.
+deletes them. The backend image build skips tests, so run the frontend checks and
+`./mvnw clean verify` before release. See [testing](DEVELOPMENT.md#testing) for details.
 
 ## Local verification with production images
 

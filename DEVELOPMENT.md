@@ -1,93 +1,122 @@
 # Development guide
 
-## Profiles
+For a complete first run, demo accounts, and stop/restart commands, start with the
+[root README](README.md#run-locally). This guide covers configuration and backend work.
 
-- `dev`: local PostgreSQL, sample data and a real Keycloak container.
-- `dev-stub-idp`: the same local PostgreSQL and sample data, but authentication uses `X-Dev-*` request headers instead of an external IdP.
+## Profiles and data
 
-Copy the example configuration from the repository root:
+| Profile | Purpose |
+| --- | --- |
+| `dev` | Local database settings, sample data, Keycloak, and OpenAPI |
+| `dev-stub-idp` | Local database settings, sample data, stub identities, and OpenAPI |
+| `prod` | Production database settings, Keycloak, startup validation, and health probes |
 
-```bash
-cp .env.example .env
-```
+The entry profiles activate smaller profiles for infrastructure, sample data, and
+identity-provider integration. Production setup is described in [PRODUCTION.md](PRODUCTION.md).
 
-The default `.env.example` selects `dev`.
+Create `.env` from `.env.example`. The backend reads that file when started from
+the repository root or `backend/`. Docker Compose supplies container-specific
+addresses separately. Keep local settings and credentials out of Git.
 
-## Start the containerized backend, PostgreSQL and Keycloak
+The default `dev` profile initializes, in order:
 
-Run this command from the repository root:
+1. System roles and the Administration department.
+2. The local system administrator.
+3. Sample departments, employees, contracts, shift types, shifts, and assignments.
+4. Keycloak accounts for the sample users and administrator.
 
-```bash
-docker compose -f compose.dev.yml up -d --build
-```
+Initialization is recorded in the application database and does not rerun on each
+restart. Changing a seed password or sample configuration after the first run does
+not modify existing records or Keycloak accounts. Manage them through the UI or
+Keycloak; reset a local database only when its data can be discarded.
 
-Follow Keycloak startup:
+Both authentication modes use the same development Compose project and ports but
+separate application database volumes. Stop the current containers before switching
+modes. Keep the frontend mode consistent with the backend profile.
 
-```bash
-docker compose -f compose.dev.yml logs -f keycloak
-```
+## Environment settings
 
-Keycloak is available at `http://localhost:8081` and its Admin Console uses the
-bootstrap credentials from `KEYCLOAK_BOOTSTRAP_ADMIN_USERNAME` and
-`KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD`.
+| Settings | Purpose |
+| --- | --- |
+| `SPRING_PROFILES_ACTIVE` | Backend entry profile; defaults to `dev` in the example |
+| `DB_*`, `SERVER_PORT` | Host-run database connection and published development ports |
+| `KEYCLOAK_ISSUER_URI`, `KEYCLOAK_URL`, `KEYCLOAK_REALM` | Identity-server addresses and realm |
+| `KEYCLOAK_ADMIN_CLIENT_*` | Backend provisioning service account |
+| `KEYCLOAK_DEV_USER_PASSWORD` | Initial password for seeded development identities |
+| `KEYCLOAK_BOOTSTRAP_ADMIN_*` | Keycloak Admin Console credentials, separate from application accounts |
+| `APP_INIT_*` | Default data, administrator, sample data, and development identity initialization |
+| `SYSTEM_ADMIN_*` | Initial application administrator details |
 
-The compose file imports `infra/keycloak/import/shift-planning-realm.json` on
-the first startup. It creates:
+Frontend templates live in `frontend/.env.stub.example` and
+`frontend/.env.keycloak.example`; copy them to their corresponding `.local` files.
+Vite chooses them through `npm run dev:stub` or `npm run dev:keycloak`.
+Development requests use `/api`, proxied to `VITE_API_PROXY_TARGET`, then
+`VITE_API_URL`, with `http://localhost:8080` as the default target.
 
-- realm `shift-planning`;
-- confidential service-account client `spt-backend` for the Admin API;
-- public browser client `spt-frontend` using Authorization Code + PKCE;
-- development-only direct-grant client `spt-cli` for obtaining tokens with curl.
+## Run the backend on the host
 
-Startup import is skipped when the realm already exists. To recreate the whole
-local environment, including both PostgreSQL volumes:
+Install Java 21. Use the committed Maven Wrapper; a separate Maven installation is
+not required. Stop a running backend container to free port 8080.
 
-```bash
-docker compose -f compose.dev.yml down -v
-```
+For Keycloak mode, keep `SPRING_PROFILES_ACTIVE=dev` in `.env` and start infrastructure:
 
-## Start the backend locally
-
-To run Java on the host instead, start only the infrastructure from the repository root:
-
-```bash
-docker compose -f compose.dev.yml up -d postgres keycloak
-```
-
-The backend reads the root `.env`. Stop the backend container first if it is already
-running (`docker compose -f compose.dev.yml stop backend`) to free port 8080.
-
-```bash
+```sh
+# From the repository root:
+docker compose -f compose.dev.yml stop backend
+docker compose -f compose.dev.yml up -d --wait postgres keycloak
 cd backend
 ./mvnw spring-boot:run
 ```
 
-Initialization order in the `dev` profile:
+For stub mode, stop the previous mode, set `SPRING_PROFILES_ACTIVE=dev-stub-idp`
+in `.env`, and use the stub database override:
 
-1. default roles and the Administration department;
-2. local system administrator;
-3. sample departments, shift types, users, contracts, shifts and assignments;
-4. corresponding Keycloak accounts.
+```sh
+# From the repository root:
+docker compose -f compose.dev.yml -f compose.dev-stub.yml up -d --wait postgres
+cd backend
+./mvnw spring-boot:run
+```
 
-All seeded Keycloak accounts use `KEYCLOAK_DEV_USER_PASSWORD`. With
-`KEYCLOAK_DEV_USER_PASSWORD_TEMPORARY=true`, Keycloak forces a password change
-at first login. With the default `false`, the password can be reused directly
-for local API testing.
+The frontend startup commands remain the same as in the root README.
 
-Seeded users:
+## Keycloak configuration
 
-- `admin@spt.local`
-- `operations.head@spt.local`
-- `alice.operations@spt.local`
-- `bob.operations@spt.local`
-- `logistics.head@spt.local`
-- `carol.logistics@spt.local`
+The development realm is imported from
+`infra/keycloak/import/shift-planning-realm.json` when it does not already exist.
+It contains:
 
-## Obtain a local access token
+- `spt-frontend`: public browser client, Authorization Code with PKCE.
+- `spt-backend`: confidential service account for user provisioning.
+- `spt-cli`: development-only password-grant client for local API inspection.
 
-The `spt-cli` client enables Direct Access Grants only for local development:
+The frontend's registered origin is `http://localhost:5173`; use that hostname and
+port for Keycloak mode. Startup import skips an existing realm, so realm/client
+changes must be applied through the Admin Console or CLI.
 
-```bash
+The default local provisioning mode is `INITIAL_PASSWORD`, with the initial password
+from `KEYCLOAK_DEV_USER_PASSWORD`. Production uses email invitations with
+`VERIFY_EMAIL` and `UPDATE_PASSWORD`. Application roles are maintained by the backend;
+Keycloak login does not itself grant administrative application permissions.
+
+## Inspect the API
+
+Swagger UI is available at `http://localhost:8080/swagger-ui.html` in development.
+The generated schema is at `http://localhost:8080/v3/api-docs/spt-api`.
+
+For a running stub backend:
+
+```sh
+curl --fail --silent http://localhost:8080/api/users/me \
+  -H 'X-Dev-Subject: dev-admin' \
+  -H 'X-Dev-Email: admin@spt.local' \
+  -H 'X-Dev-Username: admin@spt.local'
+```
+
+For Keycloak, obtain a local access token using `curl` and `jq`. Substitute the
+configured development password if it differs from the example:
+
+```sh
 ACCESS_TOKEN="$(curl --fail --silent \
   --request POST \
   'http://localhost:8081/realms/shift-planning/protocol/openid-connect/token' \
@@ -97,68 +126,63 @@ ACCESS_TOKEN="$(curl --fail --silent \
   --data-urlencode 'username=admin@spt.local' \
   --data-urlencode 'password=change_me' \
   | jq --raw-output '.access_token')"
-```
 
-Then call the backend:
-
-```bash
-curl --fail --silent \
-  http://localhost:8080/api/users \
+curl --fail --silent http://localhost:8080/api/users/me \
   --header "Authorization: Bearer ${ACCESS_TOKEN}"
 ```
 
-The browser frontend must use the `spt-frontend` client and Authorization Code
-flow with PKCE; it should not use the password grant.
+The browser uses PKCE through `spt-frontend`. The `spt-cli` client is excluded from
+the production realm. See the [frontend integration contract](frontend/README.md#backend-integration-contract)
+for permission responses, pagination, generated API types, and UTC scheduling.
 
-## Email invitation versus local password
+## Testing
 
-The provider-neutral provisioning command supports three onboarding modes:
+Frontend checks, from `frontend/`:
 
-- `EMAIL_INVITATION`: send Keycloak actions `VERIFY_EMAIL` and `UPDATE_PASSWORD`;
-- `INITIAL_PASSWORD`: create a temporary or permanent initial password without email;
-- `NONE`: create an account whose credentials are managed elsewhere.
-
-The default application mode is `EMAIL_INVITATION`. The `dev` profile overrides
-it to `INITIAL_PASSWORD`, because local `@spt.local` addresses have no mailbox.
-
-## Stub profile
-
-Set this in `.env`:
-
-```properties
-SPRING_PROFILES_ACTIVE=dev-stub-idp
+```sh
+npm ci --legacy-peer-deps
+npm test
+npm run lint
+npm run build
 ```
 
-For a host-run backend, only PostgreSQL is required:
+Backend checks, from `backend/`, with Java 21 and Docker available:
 
-```bash
-docker compose -f compose.dev.yml up -d postgres
+```sh
+./mvnw clean verify
 ```
 
-To run the seeded stub backend in a container, use the override. It selects the
-stub profile, enables sample data, and removes the Keycloak dependency:
+`test` runs the Surefire suite, including HTTP integration tests named `*Test`.
+`verify` also runs `*IT` tests through Failsafe, including persisted assignment,
+capacity, overlap, cancellation, and decline workflows. Reports are written to
+`backend/target/surefire-reports` and `backend/target/failsafe-reports`.
 
-```bash
-docker compose -f compose.dev.yml -f compose.dev-stub.yml up -d --build backend
+Database tests use disposable PostgreSQL Testcontainers. Spring context tests
+explicitly select stub authentication, disable seeding, and ignore developer `.env`
+files. They do not require a running application or Keycloak instance and do not
+use development database volumes. Clock-sensitive assignment tests use a fixed UTC clock.
+
+For a focused integration run:
+
+```sh
+./mvnw -Dtest=FrontendIntegrationTest,AuditIntegrationTest,NotificationIntegrationTest test
 ```
 
-The override uses a separate PostgreSQL volume for stub mode, so subjects bound
-through stub headers do not conflict with Keycloak identity bindings. Switching
-back to the regular compose file preserves the data for each mode. The override
-uses Docker Compose V2's `!override` support.
+Lint currently reports two Fast Refresh warnings in the context/provider modules;
+there are no lint errors. See [PRODUCTION.md](PRODUCTION.md#verify-deployment) for
+checks against the actual production images, HTTPS routing, and Keycloak sessions.
 
-Start the matching frontend from `frontend/` with `npm run dev:stub` or
-`npm run dev:keycloak`. The development frontend proxies `/api` to the local backend.
-Log in as `admin@spt.local` to open the admin data workspace at
-`http://localhost:5173/admin/data`. Other application roles do not see that link and
-cannot open the route. See [frontend/README.md](frontend/README.md) for editing
-capabilities and identity-provider boundaries.
+## Troubleshooting
 
-Example request:
-
-```bash
-curl http://localhost:8080/api/users \
-  -H 'X-Dev-Subject: dev-admin' \
-  -H 'X-Dev-Email: admin@spt.local' \
-  -H 'X-Dev-Username: admin'
-```
+- **Port already in use:** stop the other process or development mode. The frontend
+  commands use `--strictPort` so Vite does not silently select a different callback origin.
+- **No account after login:** confirm that initialization completed, the frontend and
+  backend modes match, and the identity's email/subject match the application account.
+- **Invalid Keycloak redirect:** use `http://localhost:5173`, or update the client's
+  redirect, web-origin, and logout settings together.
+- **API unavailable:** inspect `docker compose -f compose.dev.yml -f compose.dev-stub.yml ps --all`
+  and `logs -f backend`. The first image build downloads dependencies and can take time.
+- **Sample assignments are in the past:** seed initialization runs once. Create future
+  shifts through the UI when returning to an older local database.
+- **Changes to import/seed settings have no effect:** existing realm imports and
+  completed initialization tasks are preserved. Change existing records explicitly.

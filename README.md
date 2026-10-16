@@ -1,191 +1,193 @@
 # Shift Planning Tool
 
-A web application for managing departments, employees, contracts, shifts, and workforce assignments.
-
-The React frontend implements management and employee workflows against the backend API.
+A full-stack application for manual workforce planning. Managers maintain departments,
+employees, contracts, and shifts; employees view their schedules and respond to
+assignments. Built as a personal project to demonstrate application architecture,
+authentication, authorization, and integration between a React frontend and a Java backend.
 
 ## Features
 
-The backend currently supports:
+- Department, employee, and employment-contract management.
+- Department-specific shift types, calendar/list planning, and draft/publish/cancel workflows.
+- Employee assignment with contract, overlap, department, and staffing-capacity checks.
+- Personal schedules, contract history, and assignment declines.
+- Notifications, a planning overview, and audit history.
+- Custom roles, effective permissions, and department-scoped access.
+- English and German interfaces with saved language preferences and UTC scheduling.
+- Keycloak login and a development-only account selector for exploring the demo.
 
-* user and department management;
-* employment contracts;
-* shift types and shift planning;
-* shift assignments;
-* role- and permission-based authorization;
-* authentication through Keycloak;
-* a development authentication stub;
-* automatic initialization of required and development data;
-* database migrations with Flyway;
-* OpenAPI documentation with Swagger UI.
+## Run locally
 
-## Technology Stack
+Requirements:
 
-### Backend
+- Docker with Docker Compose **2.24.4+**.
+- **Node.js 22.12+** and npm.
+- Git and a shell such as Bash, Zsh, or WSL.
+- Available ports **5173**, **8080**, and **5432**; Keycloak mode also uses **8081**.
 
-* Java 21
-* Spring Boot 4
-* Spring Web MVC
-* Spring Data JPA
-* Spring Security
-* PostgreSQL
-* Flyway
-* Keycloak
-* springdoc-openapi
-* Maven
+Java is built inside Docker. Java 21 is needed only to run the backend or its tests
+on the host.
 
-### Infrastructure
+Clone the project and create the local configuration:
 
-* Docker
-* Docker Compose
-
-### Frontend
-
-The frontend uses React, TypeScript, and Vite, with management screens, a personal
-workspace, a live overview, and English/German localization. See
-[frontend/README.md](frontend/README.md) for usage and structure.
-
-## Project Structure
-
-```text
-.
-├── backend/               Spring Boot backend
-├── frontend/              Frontend application
-├── infra/                 Infrastructure configuration
-├── compose.dev.yml        Local development services
-├── compose.prod.yml       Production images, HTTPS hosting, and private services
-├── PRODUCTION.md          Deployment, administrator bootstrap, and verification
-├── DEVELOPMENT.md         Detailed development instructions
-└── README.md
-```
-
-The exact structure may change as frontend development progresses.
-
-## Requirements
-
-For local development, install:
-
-* Java 21 (only when running the backend outside Docker);
-* Docker and Docker Compose;
-* Git.
-
-The Maven Wrapper included in the backend directory can be used instead of installing Maven globally.
-
-## Getting Started
-
-Clone the repository:
-
-```bash
-git clone https://github.com/xretsam/shift-planning-tool
+```sh
+git clone https://github.com/xretsam/shift-planning-tool.git
 cd shift-planning-tool
+cp -n .env.example .env
 ```
 
-Create the local environment file:
+Run one authentication mode at a time. Stop its frontend and containers before switching.
 
-```bash
-cp .env.example .env
+### Quick demo with development identities
+
+This mode runs the backend with sample data and PostgreSQL. The stub supplies
+identities; application data, permissions, and business rules come from the backend.
+
+In the first terminal, from the repository root:
+
+```sh
+docker compose -f compose.dev.yml -f compose.dev-stub.yml up -d --build --wait backend
 ```
 
-Review the values in `.env`, especially database and Keycloak settings.
+In a second terminal:
 
-Build and start the backend with PostgreSQL and Keycloak:
-
-```bash
-docker compose -f compose.dev.yml up -d --build
+```sh
+cd frontend
+cp -n .env.stub.example .env.stub.local
+npm ci --legacy-peer-deps
+npm run dev:stub -- --host localhost --port 5173 --strictPort
 ```
 
-The backend image builds with Java 21 and runs as a non-root user. A local Java
-installation is only needed when running the backend outside Docker.
+Open **http://localhost:5173** and select **Continue with development account**.
+The initial account is System Administrator. Use the **Development account** selector
+to switch between administrators, department heads, and employees.
+Allow backend initialization to finish before signing in on the first run; the
+backend logs show its progress.
 
-To run Java locally, see [DEVELOPMENT.md](DEVELOPMENT.md).
+`--legacy-peer-deps` is needed because the OpenAPI generator declares a TypeScript 5
+peer dependency while this project uses TypeScript 6. Keep existing `.env` and
+`.env.*.local` files when repeating setup.
 
-The application should become available at:
+### Run with Keycloak login
+
+Use this mode to review the real login, session refresh, and logout flow. Stop any
+running frontend and development containers first using the commands below. In the
+root `.env`, keep `SPRING_PROFILES_ACTIVE=dev` and the initialization switches enabled.
+
+From the repository root:
+
+```sh
+docker compose -f compose.dev.yml up -d --build --wait backend
+```
+
+Then start the frontend:
+
+```sh
+cd frontend
+cp -n .env.keycloak.example .env.keycloak.local
+npm ci --legacy-peer-deps
+npm run dev:keycloak -- --host localhost --port 5173 --strictPort
+```
+
+Open **http://localhost:5173** and sign in with a demo account. The default password
+is **`change_me`**, configured by `KEYCLOAK_DEV_USER_PASSWORD` in `.env`.
+Use `localhost:5173`: the imported Keycloak client registers that exact origin.
+The development account selector is available only in stub mode; use sign-out/sign-in
+when changing accounts in Keycloak mode.
+
+| Account | Role | Department |
+| --- | --- | --- |
+| `admin@spt.local` | System administrator | Administration |
+| `operations.head@spt.local` | Department head | Operations |
+| `alice.operations@spt.local` | Employee | Operations |
+| `bob.operations@spt.local` | Employee | Operations |
+| `logistics.head@spt.local` | Department head | Logistics |
+| `carol.logistics@spt.local` | Employee | Logistics |
+
+Both modes have independent application database volumes. Switching modes preserves
+their data and keeps the different identity bindings separate. The default credentials
+and seeded accounts are for local development.
+
+### Explore the application
+
+1. As administrator, open Departments, Employees, and Contracts to inspect the seeded
+   organization. Open an employee to see their roles, contracts, and assignments.
+2. Open Shift planning, create a draft, publish it, and assign an eligible employee.
+   Staffing updates after assignments and cancellations.
+3. Switch to that employee to view My schedule, decline a future assignment, and
+   read notifications. Switch to a department head to review department-scoped access.
+4. Use My profile to change the interface language. Administrators can also inspect
+   backend records, manage custom roles, and browse audit history.
+
+### Stop, restart, and inspect
+
+Stop the frontend with **Ctrl+C** in its terminal. Stop the development containers:
+
+```sh
+docker compose -f compose.dev.yml -f compose.dev-stub.yml down
+```
+
+This preserves the databases for both modes. Restart with the matching startup
+command. To inspect service status and backend logs:
+
+```sh
+docker compose -f compose.dev.yml -f compose.dev-stub.yml ps --all
+docker compose -f compose.dev.yml -f compose.dev-stub.yml logs -f backend
+```
+
+## Stack and structure
+
+| Area | Technologies |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, TanStack Query, React Hook Form, Zod, i18next |
+| Backend | Java 21, Spring Boot 4, Spring Security, Spring Data JPA, Maven |
+| Persistence | PostgreSQL 17, Flyway migrations |
+| Identity | Keycloak, OpenID Connect, Authorization Code with PKCE |
+| Deployment | Docker Compose, Caddy HTTPS/reverse proxy |
+| Testing | Node test runner, JUnit, Mockito, PostgreSQL Testcontainers |
 
 ```text
-http://localhost:8080
+backend/       REST API, business rules, authorization, migrations, and tests
+frontend/      React application, shared UI, localization, and frontend tests
+infra/         Development and production Keycloak configurations
+scripts/       Deployment verification
 ```
 
-For complete setup instructions, development profiles, Keycloak configuration, test users, and troubleshooting, see [DEVELOPMENT.md](DEVELOPMENT.md).
+The frontend separates application setup, route pages, feature code, and shared
+infrastructure. Backend code is grouped by domain. Identity-provider adapters resolve
+identities; application roles and permissions are maintained by the backend. Queries
+are isolated by session and access scope, and mutations refresh affected views.
+Notifications and audit entries are recorded from business events after commit.
 
-## Application Profiles
+## Development and verification
 
-The main development profiles are:
+From `frontend/`:
 
-* `dev` — local development with Keycloak;
-* `dev-stub-idp` — local development with a stub identity provider.
-
-Example:
-
-```bash
-cd backend
-SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run
+```sh
+npm test
+npm run lint
+npm run build
 ```
 
-The profiles activate smaller configuration profiles for local infrastructure, development data, identity-provider integration, and OpenAPI documentation.
+From `backend/`, with Java 21 and Docker available:
 
-## API Documentation
-
-When the OpenAPI profile is enabled, Swagger UI is available at:
-
-```text
-http://localhost:8080/swagger-ui.html
+```sh
+./mvnw clean verify
 ```
 
-The generated OpenAPI specification is available at:
+See [the development guide](DEVELOPMENT.md#testing) for integration tests and the
+current test-suite status.
 
-```text
-http://localhost:8080/v3/api-docs/spt-api
-```
+When a development backend is running:
 
-Protected endpoints require a valid Bearer access token.
+- REST API: **http://localhost:8080/api**
+- Swagger UI: **http://localhost:8080/swagger-ui.html**
+- Keycloak, when enabled: **http://localhost:8081**
 
-User responses include effective application `permissions` and
-`maxAssignableRoleLevel` for frontend access controls. Contract lists enforce
-department access in the database query before pagination. Scheduling dates and
-start times use UTC; shift and assignment start/end timestamps include explicit
-UTC offsets. See [frontend/README.md](frontend/README.md#backend-integration-contract)
-for request, response, and formatting conventions.
+The backend port serves the API. Use port **5173** to review the application UI.
 
-## Authentication
+## Further documentation
 
-The backend supports two authentication modes.
-
-### Keycloak
-
-The `dev` profile authenticates requests using JWT access tokens issued by the local Keycloak instance.
-
-### Development Stub
-
-The `dev-stub-idp` profile provides a simplified authentication mechanism for local development without Keycloak.
-
-The stub identity provider must not be enabled in production environments.
-
-## Database Initialization
-
-The application initializes required system data through ordered, idempotent initialization tasks.
-
-Depending on the active profiles, initialization may include:
-
-* system roles and permissions;
-* default departments and shift types;
-* the initial system administrator;
-* development users, contracts, shifts, and assignments;
-* corresponding Keycloak identity accounts.
-
-Flyway is responsible for database schema migrations.
-
-## Production
-
-Use the separate production stack and environment template. It serves the compiled
-frontend over HTTPS, routes API/authentication requests on the same origin, and keeps
-databases and identity administration private. See [PRODUCTION.md](PRODUCTION.md)
-for required values, first-administrator setup, and deployment checks.
-
-## Documentation
-
-* [DEVELOPMENT.md](DEVELOPMENT.md) — detailed local setup and development workflow.
-* [PRODUCTION.md](PRODUCTION.md) — production deployment and local verification of production images.
-* [FRONTEND_PLAN.md](FRONTEND_PLAN.md) — planned frontend features and implementation order for the initial scope.
-* [frontend/README.md](frontend/README.md) — frontend UI foundation, shared components, and local development.
-* [FUTURE_EXTENSIONS.md](FUTURE_EXTENSIONS.md) — possible extensions outside the initial project scope.
-* Swagger UI — interactive REST API documentation when the backend is running.
+- [Development guide](DEVELOPMENT.md): profiles, environment settings, API access, and troubleshooting.
+- [Frontend guide](frontend/README.md): code organization, API integration, and localization.
+- [Production deployment](PRODUCTION.md): HTTPS deployment, administrator bootstrap, and verification.
